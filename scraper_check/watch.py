@@ -1,0 +1,195 @@
+"""The traffic watcher: finds addresses that behave like programs, from what they ask for.
+
+* Hidden files: nobody's browser asks for /.env, or for /wp-login.php on a Django site. One request is enough.
+* Never keeps a cookie: MANY page loads in a day, none of them (or hardly any) bringing back
+  the cookie the site gave out. Counted in the cache, so there is no visit log to keep or clean.
+
+What it finds is a WatchedAddress: the check page for 30 days after it was last seen, never a
+block. Nobody is watched where somebody signed in or passed the check lately, and an address
+marked "let in" is never asked. Old finds are cleared by themselves.
+"""
+import ipaddress
+import logging
+import re
+import time
+from datetime import timedelta
+
+from django.core.cache import caches
+from django.db import DatabaseError, models
+from django.utils import timezone
+
+from .conf import conf
+from .models import KEEP, CheckDay, WatchedAddress
+
+log = logging.getLogger(__name__)
+
+
+
+class _Cache:
+    """The cache to count in, whichever the settings name."""
+
+    def __getattr__(self, name):
+        return getattr(caches[conf.CACHE], name)
+
+
+cache = _Cache()
+
+HIDDEN = re.compile(
+    r"(^|/)\.(env|git|aws|ssh|svn|hg|vscode|DS_Store|htpasswd)(\b|$)"
+    r"|^/+(wp-(login|admin|includes|config|content)|wordpress|xmlrpc\.php|phpinfo|phpmyadmin|vendor/phpunit"
+    r"|actuator/|cgi-bin/|server-status|boaform/|_ignition/)", re.I)
+
+MANY = 6                    # page loads without the cookie in a day...
+SPREAD = 10 * 60            # ...over at least this long, so a class arriving together is not one...
+MOSTLY = 0.8                # ...and this share of everything the address opened
+DAY = 24 * 60 * 60
+REFRESH = 60                # seconds the watched addresses are kept in memory
+
+_watched = {}               # network -> (let_in, until, last_seen)
+_read = None
+_cleaned = None
+_tally = {}                 # reason -> checks shown since the last write, once a minute
+
+
+def name(address):
+    """How an address is written in the table: itself, or its /64."""
+    if address.version == 4:
+        return str(address)
+    return str(ipaddress.ip_network((int(address) >> 64 << 64, 64)))
+
+
+def _names(address):
+    yield name(address)
+    if address.version == 4:
+        yield str(ipaddress.ip_network(f"{address}/24", strict=False))
+
+
+def _table():
+    """The watched addresses, read again once a minute. A database hiccup keeps the last ones."""
+    global _watched, _read, _cleaned
+    now = time.monotonic()
+    if _read is None or now - _read > REFRESH:
+        _read = now
+        try:
+            if _cleaned is None or now - _cleaned > DAY:
+                _cleaned = now
+                WatchedAddress.objects.filter(let_in=False, until__lt=timezone.now()).delete()
+                CheckDay.objects.filter(day__lt=timezone.now().date() - timedelta(days=366)).delete()
+            _write_tally()
+            _watched = {row[0]: row[1:] for row in WatchedAddress.objects.values_list(
+                "network", "let_in", "until", "last_seen")}
+        except DatabaseError:
+            log.warning("watched addresses not read", exc_info=True)
+    return _watched
+
+
+def forget():
+    """Start afresh (tests)."""
+    global _watched, _read, _cleaned, _tally
+    _watched, _read, _cleaned, _tally = {}, None, None, {}
+
+
+def verdict(address):
+    """"let in", "watched", or "" for an address nobody has noticed."""
+    table, now = _table(), timezone.now()
+    found = [table[n] for n in _names(address) if n in table]
+    if any(let_in for let_in, _, _ in found):
+        return "let in"
+    return "watched" if any(until > now for _, until, _ in found) else ""
+
+
+def _person_key(address):
+    return f"scraper_check:person:{name(address)}"
+
+
+def is_a_person(address):
+    """Somebody signed in or passed the check here: never watched, and not any more."""
+    global _read
+    try:
+        cache.set(_person_key(address), 1, int(KEEP.total_seconds()))
+        if name(address) in _watched:
+            WatchedAddress.objects.filter(network=name(address), let_in=False).exclude(
+                reason=WatchedAddress.Reason.BY_HAND).delete()
+            _read = None        # look at the table again
+    except DatabaseError:
+        log.warning("watched address not cleared", exc_info=True)
+
+
+def catch(address, reason, detail=""):
+    """Watch this address from now on. True if it is watched."""
+    if cache.get(_person_key(address)):
+        return False
+    network, now = name(address), timezone.now()
+    try:
+        row, new = WatchedAddress.objects.get_or_create(
+            network=network, defaults={"reason": reason, "detail": detail[:200]})
+        if not new:
+            WatchedAddress.objects.filter(pk=row.pk).update(last_seen=now, until=now + KEEP)
+    except DatabaseError:
+        log.warning("address not kept", exc_info=True)
+        return False
+    _watched[network] = (row.let_in, now + KEEP, now)
+    return not row.let_in
+
+
+def seen_again(address):
+    """A watched address came back: its 30 days start again (written down once a day at most)."""
+    now = timezone.now()
+    for network in _names(address):
+        row = _watched.get(network)
+        if row and (now - row[2]).total_seconds() > DAY:
+            _watched[network] = (row[0], now + KEEP, now)
+            try:
+                WatchedAddress.objects.filter(network=network).update(last_seen=now, until=now + KEEP)
+            except DatabaseError:
+                log.warning("watched address not updated", exc_info=True)
+
+
+def first_time(key, seconds):
+    """True the first time in that long. A cache that is down says no, so nothing is counted."""
+    try:
+        return cache.add(key, 1, seconds)
+    except Exception:               # noqa: BLE001 - never fail a page over a counter
+        log.warning("visit not counted", exc_info=True)
+        return False
+
+
+def tally(what):
+    """One more check page shown (its reason) or "passed", for the owner's daily totals."""
+    _tally[what] = _tally.get(what, 0) + 1
+
+
+def _write_tally():
+    global _tally
+    counted, _tally = _tally, {}
+    for what, n in counted.items():
+        row, _ = CheckDay.objects.get_or_create(day=timezone.now().date(), what=what)
+        CheckDay.objects.filter(pk=row.pk).update(times=models.F("times") + n)
+
+
+def count(key, seconds):
+    """One more; how many there have been. A cache that is down counts nothing."""
+    try:
+        cache.add(key, 0, seconds)
+        return cache.incr(key)
+    except ValueError:              # ran out between the two
+        cache.set(key, 1, seconds)
+        return 1
+    except Exception:               # noqa: BLE001 - never fail a page over a counter
+        log.warning("visit not counted", exc_info=True)
+        return 0
+
+
+def never_keeps_cookies(address, has_cookie, path):
+    """Count this page load; True once the address is one that never keeps the cookie."""
+    base = f"scraper_check:day:{timezone.now():%j}:{name(address)}"
+    if has_cookie:
+        count(base + ":kept", DAY)
+        return False
+    first = cache.get_or_set(base + ":first", time.time, DAY)
+    without = count(base + ":without", DAY)
+    if without < MANY or time.time() - (first or time.time()) < SPREAD:
+        return False
+    kept = cache.get(base + ":kept") or 0
+    return without >= MOSTLY * (without + kept) and catch(
+        address, WatchedAddress.Reason.NO_COOKIE, f"{without} visits, last {path}")

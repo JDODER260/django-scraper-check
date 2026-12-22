@@ -1,0 +1,25 @@
+{% load i18n static %}<!doctype html>
+<html lang="{% get_current_language as LANG %}{{ LANG }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% translate "Are you human?" %}</title>
+  <link rel="stylesheet" href="{% static 'scraper_check/human.css' %}">
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+</head>
+<body>
+<main>
+  <h1>{% translate "Are you human?" %}</h1>
+  <p>{% translate "Programs copy this site all day. Do this quick check, then carry on to your page. We only ask once in a while." %}</p>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <form method="post" action="{% url 'scraper_check:human' %}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <div class="cf-turnstile" data-sitekey="{{ site_key }}"></div>
+    <button type="submit">{% translate "Continue" %}</button>
+  </form>
+  <noscript><p>{% translate "Turn on JavaScript to do the check." %}</p></noscript>
+  <p class="small">{% translate "Seeing this over and over? Cookies need to be on for this site." %}</p>
+</main>
+</body>
+</html>

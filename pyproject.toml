@@ -1,0 +1,30 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "django-scraper-check"
+description = "An \"Are you human?\" page for the visitors who look like scrapers. Never a block."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dependencies = ["Django>=5.2"]
+dynamic = ["version"]
+keywords = ["django", "scraper", "bot", "turnstile", "middleware"]
+classifiers = [
+    "Framework :: Django",
+    "Framework :: Django :: 5.2",
+    "Framework :: Django :: 6.0",
+    "Framework :: Django :: 6.1",
+    "Programming Language :: Python :: 3",
+]
+
+[project.urls]
+Homepage = "https://github.com/JDODER260/django-scraper-check"
+
+[tool.hatch.version]
+path = "scraper_check/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["scraper_check"]
