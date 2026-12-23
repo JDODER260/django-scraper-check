@@ -330,7 +330,7 @@ class CommandTests(LearningCase):
             WatchedAddress.objects.all().delete()
             Visit.objects.all().delete()
             out = self.run_it("--log", self.log(*rows, name=name), "--dry-run")
-            self.assertIn("6 lines, 6 from the last 7 days, 5 by addresses that no list knows", out)
+            self.assertIn("6 visits, 6 from the last 7 days, 5 by addresses that no list knows", out)
             self.assertIn("2 found, nothing saved", out)
             self.assertFalse(Visit.objects.exists())
             self.assertIn("2 found, 2 of them new", self.run_it("--log", self.log(*rows, name=name)))
@@ -395,7 +395,7 @@ class RecommendedTests(LearningCase):
         self.assertEqual(says()[0], "look")
         self.assertIn("still to come", says()[1])
         learning.look_if_due()
-        self.assertRegex(says()[1], r"^1 found so far, last look 0:00:0\d ago. On SQLite")
+        self.assertRegex(says()[1], r"^1 found so far, hopping cookies need VISITOR_COOKIE, last look 0:00:0\d ago. On SQLite")
         with self.switch(LEARN=False):
             self.assertIn("right for SQLite. Visits from before", says()[1])
             with mock.patch.object(learning, "database", return_value="postgresql"):

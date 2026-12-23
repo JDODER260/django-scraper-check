@@ -31,5 +31,5 @@ from its own visits. Recommended if your database is PostgreSQL, MySQL or Oracle
 ## What it can't do
 
 A scraper that runs a real browser on a home connection and reads slowly looks like a person, and gets in. So does one with a
-new home connection, in a different place, for every page. This makes
+new home connection and a fresh cookie for every page. This makes
 copying a whole site slow and dear. It doesn't make it impossible, and it isn't a firewall: keep your log-in limits.

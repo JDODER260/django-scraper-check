@@ -1,5 +1,35 @@
 # What changed
 
+## 0.3.0
+
+After updating, run `migrate`, then `update_address_lists`.
+
+**It learns from your own visits**, with `LEARN` (off by default, recommended with PostgreSQL, MySQL and Oracle): scrapers
+that spread over neighbouring addresses, one page from each, and programs that never behave like a browser. It can start from
+your web server's log: `manage.py learn_from_visits --log`.
+
+**It follows a cookie that hops**, with `LEARN` and `VISITOR_COOKIE`: scrapers on borrowed home connections use each address once,
+but often keep their cookie. The third unrelated connection within 15 minutes gets the check, on that very request. Such a cookie
+no longer makes the networks it touches look like people's.
+
+**It counts before you switch something on**: `manage.py try_rules` tries every rule on past visits, from your web server's log or
+your own page views, and shows how many of those asked look like real people.
+
+**New**
+
+* `ASK_STRAIGHT_TO`: pages where a visitor from nowhere is asked at once. Off by default, because it can ask people who open a
+  link from an email
+* iCloud Private Relay's addresses are known, so a cookie on them never counts as hopping
+* the system checks notice a setting that should be a list, and an address in one that doesn't start with a `/`
+
+**Different**
+
+* many more hosting companies are known by name: about 2,700 networks
+
+**Fixed**
+
+* only real sitemap files are left alone. A program asking for `/sitemaps/.env` got by
+
 ## 0.2.0
 
 The first release on PyPI.
@@ -7,12 +37,7 @@ The first release on PyPI.
 **Lists that anybody may use.** Everything on by default is now public domain, MIT, or published by the company it is about.
 X4BNet, FireHOL and Stop Forum Spam are gone from the defaults, because their terms are missing or don't allow every use.
 Hosting and VPN companies are now picked out of the public-domain routing table by name, and countries come from a table
-that is still being updated. They know about 2,700 networks of hosting companies, and
-ask fewer people at home than the lists they replace.
-
-**It learns from your own visits**, with `LEARN` (off by default, recommended with PostgreSQL, MySQL and Oracle): scrapers
-that spread over neighbouring addresses, one page from each, and programs that never behave like a browser. It can start from
-your web server's log: `manage.py learn_from_visits --log`. Run `migrate`.
+that is still being updated.
 
 **New**
 

@@ -5,7 +5,7 @@ from django.urls import path
 from django.utils.translation import gettext as _
 
 from . import addresses, status
-from .models import CheckDay, LastLook, Visit, WatchedAddress
+from .models import CheckDay, CookiePlace, HoppingCookie, LastLook, Visit, WatchedAddress
 
 
 @admin.register(WatchedAddress)
@@ -74,6 +74,19 @@ class VisitAdmin(ReadOnly):
     list_display = ("at", "address", "kind", "route")
     list_filter = ("kind",)
     search_fields = ("address", "network")
+    show_full_result_count = False
+
+
+@admin.register(HoppingCookie)
+class HoppingCookieAdmin(ReadOnly):
+    """Delete one to stop asking it."""
+    list_display = ("who", "found", "last_seen", "until")
+
+
+@admin.register(CookiePlace)
+class CookiePlaceAdmin(ReadOnly):
+    list_display = ("who", "network", "at")
+    search_fields = ("who", "network")
     show_full_result_count = False
 
 

@@ -4,8 +4,8 @@ why(request) answers with one of WHY's reasons, or None for "let them through". 
 blocks anybody: a person always gets the check, passes it once and goes on.
 
 Asked: a program that says it is a scraper, an address on the lists (addresses.py), one the
-traffic watcher caught (watch.py), a program borrowing a browser's name without the headers
-that browser always sends, and anybody opening too many pages at once.
+traffic watcher caught (watch.py), a cookie that hops (hopping.py), a program borrowing a browser's name without the headers
+that browser always sends, whoever goes straight to ASK_STRAIGHT_TO, and anybody opening too many pages at once.
 
 Never asked: anything that isn't somebody opening a page (forms, files, EXEMPT_PATHS), this
 server itself, search engines' own crawlers and uptime monitors (by address), people signed in,
@@ -19,7 +19,7 @@ import time
 from django.conf import settings
 from django.http.request import split_domain_port
 
-from . import addresses, names, passes, signals, site, watch
+from . import addresses, hopping, names, passes, signals, site, watch
 from .conf import conf
 from .models import WatchedAddress
 
@@ -29,7 +29,8 @@ WHY = {
     "pages": "Too many pages at once", "name": "Says it's a scraper", "scraper": "Known scraper",
     "vpn": "VPN or Tor", "cloud": "Rented server", "abroad": "From another country",
     "watcher": "Found by the traffic watcher", "browser": "Not a real browser",
-}
+    "hopping": "One cookie on many connections", "direct": "Straight to a page, from nowhere",
+}       # at most 7 letters each: CheckDay keeps them as "ok-..." too
 
 MONITORS = re.compile(r"uptimerobot|statuscake|pingdom|site24x7", re.I)
 PROGRAMS = re.compile(r"^(curl|wget|python|aiohttp|httpx|go-http-client|axios|node-fetch|undici|java/|libwww|guzzle)", re.I)
@@ -76,6 +77,20 @@ def not_a_browser(request):
         version is not None and int(version[1]) >= 90 and "HTTP_SEC_FETCH_MODE" not in request.META)
 
 
+def from_nowhere(request):
+    """Typed in, a bookmark, or a link in an email or a message: no page before it."""
+    return not request.META.get("HTTP_REFERER") and request.META.get("HTTP_SEC_FETCH_SITE", "none") == "none"
+
+
+def straight_to(path, cookies):
+    """Whether ASK_STRAIGHT_TO names this page, for somebody from nowhere with these cookies."""
+    if not conf.ASK_STRAIGHT_TO or not path.startswith(tuple(conf.ASK_STRAIGHT_TO)):
+        return False
+    if conf.VISITOR_COOKIE:
+        return conf.VISITOR_COOKIE not in cookies
+    return not set(cookies) - {settings.CSRF_COOKIE_NAME}       # the check page itself hands that one out
+
+
 def on_a_list(address, agent):
     """What the names, the lists and the traffic watcher have on somebody, before looking at what they do."""
     if names.is_scraper(agent):
@@ -95,6 +110,8 @@ def _reason(request, address):
     if watch.HIDDEN.search(request.path):
         watch.catch(address, WatchedAddress.Reason.HIDDEN, request.path)
         return "watcher"
+    honest = HONEST.search(agent)
+    hops = not honest and hopping.seen(request, address)    # before the lists: their addresses count as places too
     if _too_many(address, request):
         return "pages"
     reason = on_a_list(address, agent)
@@ -102,11 +119,15 @@ def _reason(request, address):
         if reason == "watcher":
             watch.seen_again(address)
         return reason
+    if hops:
+        return "hopping"
     if request.is_secure() and not_a_browser(request):      # browsers send those headers over https only
         return "browser"
-    if conf.VISITOR_COOKIE and not HONEST.search(agent) and watch.never_keeps_cookies(
+    if conf.VISITOR_COOKIE and not honest and watch.never_keeps_cookies(
             address, conf.VISITOR_COOKIE in request.COOKIES, request.path):
         return "watcher"
+    if not honest and from_nowhere(request) and straight_to(request.path, request.COOKIES):
+        return "direct"
     return None
 
 
@@ -203,6 +224,8 @@ def _why(request):
     reason = _reason(request, address)
     if reason and site.signed_in(request):
         watch.is_a_person(address, signed_in=True)
+        if reason == "hopping":
+            hopping.trust(request, signed_in=True)
         return None
     request.scraper_check_visitor = (address, reason)
     return reason
@@ -217,4 +240,5 @@ def gave_pass(request, why=""):
     address = addresses.visitor(request, conf.ADDRESS_HEADER)
     if address is not None and not addresses.is_local(address):
         watch.is_a_person(address)
+    hopping.trust(request)
     signals.passed.send(sender=None, request=request, reason=why)

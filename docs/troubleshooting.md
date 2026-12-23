@@ -44,6 +44,8 @@ It isn't: the check is sent with `no-store` and status 403. But a cache that ign
 | `scraper_check.E005` | not an address or a network |
 | `scraper_check.E006` | `ADDRESS_HEADER` is written Django's way, `HTTP_X_REAL_IP` |
 | `scraper_check.E007` | `scraper_check.urls` isn't in your `urls.py` |
+| `scraper_check.E008` | a setting that must be a list is something else, such as `"/api/"` without its brackets |
+| `scraper_check.E009` | an address in `ASK_STRAIGHT_TO`, `EXEMPT_PATHS` or `LEARN_PATHS` that doesn't start with a `/` |
 | `scraper_check.W001` | no lists yet |
 | `scraper_check.W002` | lists over 30 days old |
 | `scraper_check.W003` | a cache that keeps nothing (with `--deploy`) |

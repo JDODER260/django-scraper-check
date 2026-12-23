@@ -1,8 +1,8 @@
 """Learning from the site's own visits (LEARN): finds the scrapers no list knows yet.
 
 A scraper that spreads over a network opens one page from each address, so no single request gives
-it away. Many visits together do. (One on home connections all over the place still gets by.) This
-keeps a few days of them and looks through them every other minute for
+it away. Many visits together do. (One on home connections all over the place is only noticed when
+it keeps its cookie: hopping.py.) This keeps a few days of them and looks through them every other minute for
 
 * neighbours: NEIGHBOURS or more addresses next to each other (the same first three numbers),
   each going straight to a different single item, from nowhere, and leaving
@@ -35,9 +35,9 @@ from django.urls import Resolver404, resolve
 from django.utils import timezone
 from django.utils.crypto import salted_hmac
 
-from . import rules, site, watch
+from . import hopping, rules, site, watch
 from .conf import conf
-from .models import LastLook, Visit, WatchedAddress, keep
+from .models import HoppingCookie, LastLook, Visit, WatchedAddress, keep
 
 log = logging.getLogger(__name__)
 
@@ -49,7 +49,7 @@ NEIGHBOURS = 3
 MANY = 12                   # pages in a day; watch.MANY where VISITOR_COOKIE says for sure who keeps cookies
 PEOPLE_DAYS = 90            # how long it is remembered that somebody signed in or passed
 CLEAN = 5000                # old visits deleted at a time
-ASKED = ("browser", "pages")        # asked for what they did: still worth learning from
+ASKED = ("browser", "pages", "hopping", "direct")       # asked for what they did: still worth learning from
 # Links that belong to one person (a new password, an invoice): everybody opens those from their mail, from nowhere.
 PRIVATE = re.compile(r"token|uid|key|sign|secret|hash|code", re.I)
 
@@ -66,13 +66,12 @@ def forget():
     _waiting.clear()
     _told.clear()
     _day, _next_write = None, 0.0
+    hopping.forget()
 
 
 # ------------------------------------------------------------------ writing visits down
 
-def network(address):
-    """The addresses next to it. IPv6 has none worth the name: its own /64."""
-    return str(ipaddress.ip_network(f"{address}/24", strict=False)) if address.version == 4 else watch.name(address)
+network = hopping.network
 
 
 def one_item(path, match):
@@ -84,7 +83,7 @@ def one_item(path, match):
         PRIVATE.search(name) or isinstance(value, uuid.UUID) for name, value in parts.items())
 
 
-def _note(address, kind, path="", route="", at=None):
+def _note(address, kind, path="", route="", at=None, cookie=""):
     """Keep a visit, unless the same was kept today."""
     global _day
     at = at or timezone.now()
@@ -92,11 +91,11 @@ def _note(address, kind, path="", route="", at=None):
         _day = at.date()
         _told.clear()
     page = salted_hmac("scraper_check.page", path).hexdigest()[:16] if path else ""
-    key = (address, kind, page)
+    key = (address, kind, page or cookie)
     if key not in _told:
         _told[key] = True
         _waiting.append(Visit(at=at, address=watch.name(address), network=network(address), kind=kind,
-                              page=page, route=route[:200]))
+                              page=page, route=route[:200], cookie=cookie))
 
 
 def person(address, signed_in):
@@ -113,16 +112,20 @@ def _signed_in(request):
 
 
 def _browsing(request):
-    """Signs of a browser going round the site: it brings a cookie back, or comes from another page of ours."""
-    if conf.VISITOR_COOKIE in request.COOKIES if conf.VISITOR_COOKIE else request.COOKIES:
+    """Signs of a browser going round the site: it brings a cookie back, or comes from another page of ours.
+    VISITOR_COOKIE counts from the second time on the same network: a program that hops brings it everywhere."""
+    if not conf.VISITOR_COOKIE and request.COOKIES:
+        return True
+    if conf.VISITOR_COOKIE in request.COOKIES and _cookie(request)[1]:
         return True
     host = request.META.get("HTTP_HOST", "")
     return request.META.get("HTTP_SEC_FETCH_SITE") == "same-origin" or bool(
         host and request.META.get("HTTP_REFERER", "").split("/")[2:3] == [host])
 
 
-def _from_nowhere(request):
-    return not request.META.get("HTTP_REFERER") and request.META.get("HTTP_SEC_FETCH_SITE", "none") == "none"
+def _cookie(request):
+    """(its fingerprint, whether it was on this network before)"""
+    return getattr(request, "scraper_check_cookie", ("", True))
 
 
 def visit(request, response):
@@ -130,6 +133,8 @@ def visit(request, response):
     if not conf.LEARN:
         return
     try:
+        if conf.VISITOR_COOKIE in response.cookies:
+            hopping.gave_cookie(request, response.cookies[conf.VISITOR_COOKIE].value)
         _visit(request, response)
         _if_due()
     except Exception:       # noqa: BLE001 - never fail a page over this
@@ -148,9 +153,9 @@ def _visit(request, response):
         _note(address, Visit.Kind.SIGNED_IN)
     elif reason == "passed":
         return              # a program can pay for a pass: that alone makes nobody a person
-    elif reason != "browser" and _browsing(request):       # the check page gave a program its cookie itself
-        _note(address, Visit.Kind.BROWSING)
-    elif _from_nowhere(request) and not rules.HONEST.search(request.META.get("HTTP_USER_AGENT", "")):
+    elif reason not in ("browser", "hopping") and _browsing(request):      # the check page gave a program its cookie itself
+        _note(address, Visit.Kind.BROWSING, cookie=_cookie(request)[0])
+    elif rules.from_nowhere(request) and not rules.HONEST.search(request.META.get("HTTP_USER_AGENT", "")):
         _from_nowhere_to(address, request.path, request.resolver_match)
 
 
@@ -180,7 +185,7 @@ class Look:
     `using`: another database than the site's own to look in."""
 
     def __init__(self, now=None, days=None, using=None):
-        self.visits = Visit.objects.using(using)
+        self.visits, self.hopping = Visit.objects.using(using), HoppingCookie.objects.using(using)
         self.now = now or timezone.now()
         self.since = self.now - timedelta(days=days or conf.LEARN_DAYS)
         self.found = {}
@@ -210,10 +215,11 @@ class Look:
 
     def _people(self, networks):
         """{(kind, address, network)} of everybody known to be a person there."""
-        found = set()
+        found, hopping_ones = set(), self.hopping.values("who")
         for start in range(0, len(networks), 500):
             rows = self.visits.filter(network__in=networks[start:start + 500])
-            found.update(rows.filter(kind=Visit.Kind.BROWSING, at__gt=self.since).values_list("kind", "address", "network"))
+            found.update(rows.filter(kind=Visit.Kind.BROWSING, at__gt=self.since)
+                         .exclude(cookie__in=hopping_ones).values_list("kind", "address", "network"))
             found.update(rows.filter(kind__in=(Visit.Kind.SIGNED_IN, Visit.Kind.PASSED), at__gt=self.now - timedelta(days=PEOPLE_DAYS))
                          .values_list("kind", "address", "network"))
         return found
@@ -259,6 +265,7 @@ def clean(now=None):
     """Delete visits that are too old, a limited number at a time. How many."""
     now, people = now or timezone.now(), (Visit.Kind.SIGNED_IN, Visit.Kind.PASSED)
     old = Visit.objects.filter(at__lt=now - timedelta(days=conf.LEARN_DAYS)).exclude(kind__in=people)
+    hopping.clean(now, CLEAN)
     older = Visit.objects.filter(kind__in=people, at__lt=now - timedelta(days=PEOPLE_DAYS))
     return sum(Visit.objects.filter(pk__in=list(rows.values_list("pk", flat=True)[:CLEAN])).delete()[0] for rows in (old, older))
 

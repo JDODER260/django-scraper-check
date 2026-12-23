@@ -5,7 +5,7 @@ from django.utils.module_loading import import_string
 
 from .conf import conf
 
-NOT_PAGES = ("/robots.txt", "/sitemap", "/favicon", "/.well-known/")
+NOT_PAGES = ("/robots.txt", "/favicon", "/.well-known/")
 
 
 def is_authenticated(request):
@@ -26,6 +26,8 @@ def _files():
 def skipped(path):
     """Whether this address isn't a page somebody opens."""
     if path.startswith((*NOT_PAGES, *_files(), *conf.EXEMPT_PATHS)):
+        return True
+    if path.startswith("/sitemap") and path.endswith((".xml", ".xml.gz", ".txt")):     # not /sitemaps/.env
         return True
     try:
         return path == reverse("scraper_check:human")

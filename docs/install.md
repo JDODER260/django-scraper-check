@@ -65,6 +65,7 @@ If your server opens its own site by name (a deploy check, say), put its public 
 
 Is your database PostgreSQL, MySQL or Oracle? Then turn on [`LEARN`](learning.md): `"LEARN": True`. It finds the scrapers that
 no list knows, from your own visits. On SQLite leave it off, unless the site is small.
+If your site gives every visitor a cookie with a random value, name it in [`VISITOR_COOKIE`](settings.md#visitor_cookie).
 
 ## 7. Look before you leap
 

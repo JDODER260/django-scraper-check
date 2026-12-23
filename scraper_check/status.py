@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from . import __version__, addresses, learning, names, rules, watch
 from .conf import conf
-from .models import CheckDay, LastLook, Visit, WatchedAddress
+from .models import CheckDay, HoppingCookie, LastLook, Visit, WatchedAddress
 
 DAYS = 30
 OK, LOOK, WRONG = "ok", "look", "wrong"
@@ -37,7 +37,9 @@ def _learning():
                 (LOOK, "Learning from visits", "off. Recommended with your database: LEARN finds scrapers no list knows." + left))
     looked, reasons = LastLook.objects.first(), WatchedAddress.Reason
     found = WatchedAddress.objects.filter(reason__in=(reasons.NEIGHBOURS, reasons.MANY_PAGES), let_in=False).count()
-    words = f"{found:,} found so far, last look " + (f"{timezone.now() - looked.looked_at}".split(".")[0] + " ago" if looked else "still to come")
+    hops = f"{HoppingCookie.objects.count():,} hopping cookies" if conf.VISITOR_COOKIE else "hopping cookies need VISITOR_COOKIE"
+    last = f"{timezone.now() - looked.looked_at}".split(".")[0] + " ago" if looked else "still to come"
+    words = f"{found:,} found so far, {hops}, last look {last}"
     return (LOOK if simple else OK), "Learning from visits", words + (". On SQLite only for a small site" if simple else "")
 
 

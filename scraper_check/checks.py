@@ -21,6 +21,13 @@ def _settings_problems():
         if name not in DEFAULTS:
             yield Error(f"SCRAPER_CHECK has no setting called {name!r}.", id="scraper_check.E001",
                         hint=f"It is called {RENAMED[name]!r} now." if name in RENAMED else None)
+    for name, value in mine.items():
+        if isinstance(DEFAULTS.get(name), list) and not isinstance(value, (list, tuple, set, frozenset)):
+            yield Error(f"SCRAPER_CHECK[{name!r}] is a list: [{value!r}].", id="scraper_check.E008")
+    for name in ("ASK_STRAIGHT_TO", "EXEMPT_PATHS", "LEARN_PATHS"):
+        for path in mine.get(name, ()) if isinstance(mine.get(name, ()), (list, tuple)) else ():
+            if not str(path).startswith("/"):
+                yield Error(f"SCRAPER_CHECK[{name!r}]: {path!r} doesn't start with a /.", id="scraper_check.E009")
     order = list(settings.MIDDLEWARE)
     if MINE in order:
         for other in BEFORE:

@@ -9,6 +9,8 @@
 | Rented server | AWS, Google Cloud, Azure, Oracle, DigitalOcean, OVH, Hetzner and about 2,700 more networks of hosting companies |
 | VPN or Tor | VPN companies' networks and Tor exits |
 | Not a real browser | a browser's name without the headers that browser always sends |
+| One cookie on many connections | the same visitor cookie from three unrelated networks within 15 minutes ([`LEARN`](learning.md#a-cookie-that-hops)) |
+| Straight to a page, from nowhere | only for the addresses you name in [`ASK_STRAIGHT_TO`](settings.md#ask_straight_to) |
 | Too many pages at once | more than 60 different pages a minute, or 600 an hour |
 | Found by the traffic watcher | asked for `/.env`, `/wp-login.php` and the like, or never keeps a cookie, or was found in your site's own visits ([`LEARN`](learning.md)) |
 | From another country | only if you switch it on |

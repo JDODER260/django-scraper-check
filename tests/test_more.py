@@ -11,7 +11,7 @@ from django.core.management import CommandError, call_command
 from django.http import HttpResponse
 from django.test import RequestFactory, SimpleTestCase, override_settings
 
-from scraper_check import addresses, csp, rules, signals, status
+from scraper_check import addresses, csp, rules, signals, site, status
 from scraper_check.middleware import ScraperCheckMiddleware
 from scraper_check.models import CheckDay
 from scraper_check.testing import CHROME, CLOUD, CLOUDFLARE, HOME, MONITOR, SCRAPER
@@ -220,7 +220,8 @@ class MoreChecksTests(SiteCase):
     def test_each(self):
         for expected, changed in (
             ("E001", {"TURNSTILE_SITE_KEY": "x"}), ("E003", {"PROVIDER": "dice"}), ("E004", {"LISTS_ON": ["x"]}),
-            ("E005", {"ALLOW_IPS": ["home"]}), ("E006", {"ADDRESS_HEADER": "X-Real-IP"}),
+            ("E005", {"ALLOW_IPS": ["home"]}), ("E008", {"ASK_STRAIGHT_TO": "/items/"}),
+            ("E009", {"EXEMPT_PATHS": ["api/"]}), ("E006", {"ADDRESS_HEADER": "X-Real-IP"}),
         ):
             self.assertEqual(self.problems(**changed), {expected})
         addresses.save(self.lists, {"search": addresses.spans([HOME])}, built=5)
@@ -238,3 +239,11 @@ class TranslationTests(SimpleTestCase):
         for language in ("de", "es", "fr", "nl", "pt-br"):
             with override(language):
                 self.assertNotEqual(gettext("Are you human?"), "Are you human?", language)
+
+
+class SitemapTests(SiteCase):
+    def test_only_real_sitemaps_are_left_alone(self):
+        for path, left in (("/sitemap.xml", True), ("/sitemap-shop.xml", True), ("/sitemaps/shop.xml.gz", True), ("/sitemaps/.env", False),
+                           ("/sitemap-of-secrets/", False)):
+            self.assertEqual(site.skipped(path), left, path)
+        self.assertEqual(self.open("/sitemaps/.env").status_code, 403)

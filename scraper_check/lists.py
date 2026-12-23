@@ -6,7 +6,8 @@ in the public domain, or under the MIT licence. The ones that are off have terms
 yourself first (no commercial use, say); name them in LISTS_ON if they suit you.
 
 Groups: "search" (let through), "monitors" (uptime monitors, let through), "cloudflare" (its
-edge), "cloud" (rented servers), "scrapers", "vpn" and "home" (HOME_COUNTRIES).
+edge), "relay" (people behind it change address by themselves), "cloud" (rented servers),
+"scrapers", "vpn" and "home" (HOME_COUNTRIES).
 """
 import csv
 import io
@@ -105,6 +106,10 @@ SOURCES = {
     # Cloudflare's edge: the visitor is whoever it names
     "Cloudflare IPv4": Source("cloudflare", "https://www.cloudflare.com/ips-v4"),
     "Cloudflare IPv6": Source("cloudflare", "https://www.cloudflare.com/ips-v6"),
+    # Safari's own relay: people whose address changes by itself (hopping.py)
+    "iCloud Private Relay": Source("relay", "https://mask-api.icloud.com/egress-ip-ranges.csv", lines,
+                                   "Published by Apple, for telling its relay's addresses apart",
+                                   "https://developer.apple.com/icloud/prepare-your-network-for-icloud-private-relay/"),
     # rented servers
     "Amazon AWS": Source("cloud", "https://ip-ranges.amazonaws.com/ip-ranges.json", aws),
     "Google Cloud": Source("cloud", "https://www.gstatic.com/ipranges/cloud.json", prefixes),

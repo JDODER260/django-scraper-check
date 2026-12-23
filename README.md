@@ -65,7 +65,11 @@ not to skip.
 
 The lists know the scrapers the world has seen. Set `"LEARN": True` and your site also finds the ones only *it* sees: the
 kind that spreads over neighbouring addresses and opens one page from each, and the kind that reads page after page without
-ever behaving like a browser. Their addresses then get the check too.
+ever behaving like a browser. Their addresses then get the check too. If your site gives every visitor a cookie, it also
+notices one cookie coming from three unrelated connections within minutes, which is what borrowed home connections look like.
+
+Not sure a rule suits you? `manage.py try_rules` tries them all on the visits you already had, and shows how many of those
+asked look like real people.
 
 It is off by default, and **recommended if your database is PostgreSQL, MySQL or Oracle**. On SQLite it is only for a small
 site. It can start with what your web server's log already holds:

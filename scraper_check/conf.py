@@ -42,14 +42,17 @@ DEFAULTS = {
     "EXEMPT_PATHS": [],
     # A cookie EVERY visitor gets on their first page, if your site has one: who never keeps it is a program.
     "VISITOR_COOKIE": "",
+    # Beginnings of addresses where a visitor with no cookie and no page before it is asked at once. It can
+    # ask real people who open a link from an email or a message.
+    "ASK_STRAIGHT_TO": [],
     # Different pages one visitor may open before being asked (again).
     "PAGES_A_MINUTE": 60,
     "PAGES_AN_HOUR": 600,
     "PASS_HOURS": 12,
     # Days an address the traffic watcher caught is kept after it was last seen.
     "KEEP_DAYS": 30,
-    # True = also learn from the site's own visits: finds scrapers that no list knows, such as ones that
-    # spread over neighbouring addresses. Meant for PostgreSQL, MySQL or Oracle rather than SQLite.
+    # True = also learn from the site's own visits: finds scrapers that no list knows: ones that spread
+    # over neighbouring addresses, and (with VISITOR_COOKIE) one cookie on many connections. Meant for PostgreSQL, MySQL or Oracle rather than SQLite.
     "LEARN": False,
     # Days of visits to learn from.
     "LEARN_DAYS": 7,

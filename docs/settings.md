@@ -50,6 +50,10 @@ is somebody signed in, if your site doesn't use Django's own accounts.
 Default `""`. A cookie **every** visitor gets on their first page, if your site has one. Who never brings it back is a
 program. Leave it empty if only some visitors get it: the others would be asked.
 
+Its value has to be different for every visitor and at least 16 characters long, like a random id. Then
+[`LEARN`](learning.md#a-cookie-that-hops) also notices one cookie on many connections. A cookie that says `yes` is only good for
+the first. Hand it out with your real pages, not with the check page.
+
 ## Who is asked
 
 ### `ALLOW_IPS`
@@ -74,6 +78,18 @@ Default `False`. `True` also asks everybody from outside `HOME_COUNTRIES`. For a
 
 ### `HOME_COUNTRIES`
 Default `["US"]`. Two-letter codes. Run `update_address_lists` after changing it.
+
+### `ASK_STRAIGHT_TO`
+Default `[]`. Beginnings of addresses where a visitor is asked at once if they come from nowhere: no page before it, and no
+cookie of yours (`VISITOR_COOKIE`, or any at all if you haven't named one). `["/shop/item/", "/search/"]`
+
+Scrapers go through a list of addresses, so they open your deepest pages first. People mostly come in through the front page,
+a search engine or a link on another site, and none of those are asked.
+
+!!! warning "This can ask real people"
+    Somebody who opens a link from an email, a message, a PDF or a bookmark comes from nowhere too. They get the check once,
+    and go on. Leave out pages whose links you send around yourself, and
+    [count first](learning.md#who-would-have-been-asked): `manage.py try_rules --from ... --straight-to /shop/item/`
 
 ### `PAGES_A_MINUTE`
 Default `60`. Different pages one visitor may open in a minute. A page that reloads itself doesn't count up.
@@ -112,7 +128,8 @@ Default `{}`. [Lists of your own](lists.md#your-own-lists).
 [What it does](learning.md).
 
 ### `LEARN`
-Default `False`. `True`: also find scrapers in the site's own visits. Recommended with PostgreSQL, MySQL and Oracle, not with
+Default `False`. `True`: also find scrapers in the site's own visits, and (with `VISITOR_COOKIE`) one cookie on many
+connections. Recommended with PostgreSQL, MySQL and Oracle, not with
 SQLite on a busy site. Run `migrate` first.
 
 ### `LEARN_DAYS`

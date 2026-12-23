@@ -3,7 +3,7 @@
 The lists are one packed file of address ranges: rented servers ("cloud"), known
 scrapers and attackers ("scrapers"), VPN servers and Tor ("vpn"), every address used
 in HOME_COUNTRIES ("home"), search engines' own crawlers ("search"), Cloudflare's edge
-("cloudflare") and uptime monitors ("monitors"). `manage.py update_address_lists` downloads
+("cloudflare"), uptime monitors ("monitors") and iCloud Private Relay ("relay"). `manage.py update_address_lists` downloads
 them and saves the file to LISTS_FILE; run it once to start and then every week. Every worker
 picks a new file up within ten minutes, with no restart.
 
@@ -26,7 +26,7 @@ from pathlib import Path
 from .conf import conf
 
 # The file is read by position: a new group goes at the end, and only there.
-GROUPS = ("cloud", "scrapers", "vpn", "home", "search", "cloudflare", "monitors")
+GROUPS = ("cloud", "scrapers", "vpn", "home", "search", "cloudflare", "monitors", "relay")
 MAGIC = b"ADDRLST1"
 RECHECK = 600       # seconds between looks for a newer file
 

@@ -189,6 +189,11 @@ def count(key, seconds):
         return 0
 
 
+def mostly_without(without, kept, seconds):
+    """Page loads without the cookie and with it, over that long: is it a program?"""
+    return without >= MANY and seconds >= SPREAD and without >= MOSTLY * (without + kept)
+
+
 def never_keeps_cookies(address, has_cookie, path):
     """Count this page load; True once the address is one that never keeps the cookie."""
     base = f"scraper_check:day:{timezone.now():%j}:{name(address)}"
@@ -197,8 +202,6 @@ def never_keeps_cookies(address, has_cookie, path):
         return False
     first = cache.get_or_set(base + ":first", time.time, DAY)
     without = count(base + ":without", DAY)
-    if without < MANY or time.time() - (first or time.time()) < SPREAD:
-        return False
-    kept = cache.get(base + ":kept") or 0
-    return without >= MOSTLY * (without + kept) and catch(
+    kept = (cache.get(base + ":kept") or 0) if without >= MANY else 0
+    return mostly_without(without, kept, time.time() - (first or time.time())) and catch(
         address, WatchedAddress.Reason.NO_COOKIE, f"{without} visits, last {path}")

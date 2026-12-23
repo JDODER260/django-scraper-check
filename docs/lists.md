@@ -22,6 +22,7 @@ the company itself so that others can tell its addresses apart. A test in the pa
 | StatusCake | monitors | Published by the company itself, for telling its addresses apart |
 | Cloudflare IPv4 | cloudflare | Published by the company itself, for telling its addresses apart |
 | Cloudflare IPv6 | cloudflare | Published by the company itself, for telling its addresses apart |
+| iCloud Private Relay | relay | [Published by Apple, for telling its relay's addresses apart](https://developer.apple.com/icloud/prepare-your-network-for-icloud-private-relay/) |
 | Amazon AWS | cloud | Published by the company itself, for telling its addresses apart |
 | Google Cloud | cloud | Published by the company itself, for telling its addresses apart |
 | Oracle Cloud | cloud | Published by the company itself, for telling its addresses apart |
@@ -47,7 +48,8 @@ the company itself so that others can tell its addresses apart. A test in the pa
 | Countries IPv6 | home | [Public domain (PDDL 1.0)](https://opendatacommons.org/licenses/pddl/1-0/) |
 <!-- end -->
 
-*search* and *monitors* are let through, *cloudflare* is its edge, *cloud* is rented servers, *home* is `HOME_COUNTRIES`.
+*search* and *monitors* are let through, *cloudflare* is its edge, *cloud* is rented servers, *relay* only keeps Safari's relay from
+looking like a [cookie that hops](learning.md#a-cookie-that-hops), *home* is `HOME_COUNTRIES`.
 
 "Hosting companies" and "VPN companies" are our own choice: the public-domain table of who runs which network, gone through
 with the names in [`names.json`](https://github.com/JDODER260/django-scraper-check/blob/main/scraper_check/data/names.json).
@@ -87,7 +89,7 @@ SCRAPER_CHECK = {
 }
 ```
 
-* `group`: `search`, `monitors`, `cloudflare`, `cloud`, `scrapers` or `vpn`
+* `group`: `search`, `monitors`, `cloudflare`, `relay`, `cloud`, `scrapers` or `vpn`
 * `url`: `https://` or `file://`
 * `format`: `lines` (the default: one address or network a line, `#` and `;` start a remark) or `prefixes` (the JSON Google
   made up and most others copied)

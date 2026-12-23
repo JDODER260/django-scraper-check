@@ -94,6 +94,7 @@ class Visit(models.Model):
     address = models.CharField(max_length=43)
     network = models.CharField(max_length=43, help_text="The 256 addresses it is one of.")
     kind = models.PositiveSmallIntegerField(choices=Kind.choices)
+    cookie = models.CharField(max_length=32, blank=True, help_text="A fingerprint of VISITOR_COOKIE.")
     page = models.CharField(max_length=16, blank=True, help_text="A fingerprint: tells pages apart, can't be turned back.")
     route = models.CharField(max_length=200, blank=True, help_text="Its pattern in urls.py.")
 
@@ -105,6 +106,38 @@ class Visit(models.Model):
 
     def __str__(self):
         return f"{self.address} {self.at:%Y-%m-%d %H:%M}"
+
+
+class CookiePlace(models.Model):
+    """A network VISITOR_COOKIE came from lately (hopping.py, only with LEARN). Kept for a day."""
+
+    who = models.CharField(max_length=32, help_text="A fingerprint of the cookie: can't be turned back.")
+    network = models.CharField(max_length=43)
+    at = models.DateTimeField(db_index=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["who", "network"], name="scraper_check_one_place")]
+        verbose_name = "place a cookie came from"
+        verbose_name_plural = "places cookies came from"
+
+    def __str__(self):
+        return f"{self.who[:8]} {self.network}"
+
+
+class HoppingCookie(models.Model):
+    """A cookie that came from too many unrelated networks at once: asked, on any address."""
+
+    who = models.CharField(max_length=32, primary_key=True, help_text="A fingerprint of the cookie: can't be turned back.")
+    found = models.DateTimeField(default=timezone.now)
+    last_seen = models.DateTimeField(db_index=True)
+    until = models.DateTimeField(help_text="Asked until then. Passing the check ends it.")
+
+    class Meta:
+        ordering = ["-last_seen"]
+        verbose_name = "hopping cookie"
+
+    def __str__(self):
+        return self.who[:8]
 
 
 class LastLook(models.Model):
