@@ -40,6 +40,24 @@ def provider():
     return PROVIDERS[conf.PROVIDER]
 
 
+def _ask(token):
+    sent = urllib.parse.urlencode({"secret": conf.SECRET_KEY, "response": token}).encode()
+    with urllib.request.urlopen(provider().verify_url, sent, timeout=5) as answer:      # noqa: S310 - fixed https addresses
+        return json.load(answer)
+
+
+def _bad_secret(answer):
+    return any("secret" in code for code in answer.get("error-codes") or [])
+
+
+def secret_is_wrong():
+    """Asks the provider, with a token that is no good either way. None if it can't be asked."""
+    try:
+        return _bad_secret(_ask("just-looking"))
+    except (OSError, ValueError):
+        return None
+
+
 def verify(request):
     """True if the provider says so, or can't be asked: a person must always be able to go on.
 
@@ -49,17 +67,14 @@ def verify(request):
     token = request.POST.get(who.field, "")
     if not token or len(token) > 8192:
         return False
-    sent = urllib.parse.urlencode({"secret": conf.SECRET_KEY, "response": token}).encode()
     try:
-        with urllib.request.urlopen(who.verify_url, sent, timeout=5) as answer:     # noqa: S310 - fixed https addresses
-            answer = json.load(answer)
+        answer = _ask(token)
     except (OSError, ValueError):
         log.warning("%s could not check a visitor; letting them through", conf.PROVIDER, exc_info=True)
         return True
     if answer.get("success"):
         return True
-    codes = answer.get("error-codes") or []
-    if any("secret" in code for code in codes):
-        log.error("SCRAPER_CHECK['SECRET_KEY'] is wrong: %s", codes)
+    if _bad_secret(answer):
+        log.error("SCRAPER_CHECK['SECRET_KEY'] is wrong, so everybody who answers the check gets through: %s", answer["error-codes"])
         return True
     return False

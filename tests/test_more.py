@@ -170,6 +170,20 @@ class StatusTests(SiteCase):
     def setUp(self):
         super().setUp()
         self.client.force_login(get_user_model().objects.create_superuser("boss"))
+        asking = cloudflare(False, "invalid-input-response")
+        asking.start()
+        self.addCleanup(asking.stop)
+
+    def test_a_wrong_secret_key_is_told(self):
+        def keys():
+            return next((state, words) for state, what, words in status.switches() if what == "Keys")
+
+        self.assertEqual(keys()[0], status.OK)
+        with cloudflare(False, "invalid-input-secret"):
+            self.assertEqual(keys()[0], status.WRONG)
+            self.assertIn("SECRET_KEY is wrong", keys()[1])
+        with mock.patch("scraper_check.providers.urllib.request.urlopen", side_effect=OSError):
+            self.assertEqual(keys()[0], status.OK)
 
     def test_which_rule_stops_real_people(self):
         self.client.logout()
@@ -215,7 +229,7 @@ class StatusTests(SiteCase):
 class MoreChecksTests(SiteCase):
     def problems(self, **changed):
         with self.switch(**changed):
-            return {p.id[14:] for p in run_checks(include_deployment_checks=True) if p.id.startswith("scraper_check")}
+            return {p.id[14:] for p in run_checks(include_deployment_checks=True) if p.id.startswith("scraper_check")} - {"I002"}
 
     def test_each(self):
         for expected, changed in (
@@ -228,6 +242,15 @@ class MoreChecksTests(SiteCase):
         self.assertEqual(self.problems(), {"W002"})
         with override_settings(CACHES={"default": {"BACKEND": "django.core.cache.backends.dummy.DummyCache"}}):
             self.assertIn("W003", self.problems())
+
+    def test_every_worker_counting_for_itself_is_told_when_going_live(self):
+        def told(**deploy):
+            return "scraper_check.I002" in {p.id for p in run_checks(**deploy)}
+
+        self.assertTrue(told(include_deployment_checks=True))
+        self.assertFalse(told())
+        with self.settings(CACHES={"default": {"BACKEND": "django.core.cache.backends.db.DatabaseCache", "LOCATION": "counts"}}):
+            self.assertFalse(told(include_deployment_checks=True))
         with override_settings(ROOT_URLCONF="tests.no_urls"):
             self.assertIn("E007", self.problems())
 

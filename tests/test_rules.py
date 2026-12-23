@@ -130,8 +130,17 @@ class WhoseAddressTests(RulesCase):
         self.assertEqual(self.why(CLOUDFLARE, HTTP_CF_CONNECTING_IP=SCRAPER), "scraper")
         self.assertIsNone(self.why(CLOUDFLARE, HTTP_CF_CONNECTING_IP=HOME))
 
-    def test_cloudflare_itself_is_never_judged(self):
-        for made_up in (None, "", "nonsense", "10.0.0.1", CLOUDFLARE):
+    def test_a_program_on_cloudflares_own_servers(self):
+        for worker in (CLOUDFLARE, "2a06:98c0:3600::103"):
+            self.assertEqual(self.why(CLOUDFLARE, HTTP_CF_CONNECTING_IP=worker), "cloud", worker)
+        self.assertIsNone(self.why("2a06:98c0:3600::103"))
+        with self.switch(ASK_IPS=["2a06:98c0:3600::/48"]):      # a site that isn't behind Cloudflare
+            self.assertEqual(self.why("2a06:98c0:3600::103"), "scraper")
+            self.assertIsNone(self.why(CLOUDFLARE))
+            self.assertIsNone(self.why(CLOUDFLARE, HTTP_CF_CONNECTING_IP=HOME))
+
+    def test_cloudflare_is_never_judged_for_somebody_it_does_not_name(self):
+        for made_up in (None, "", "nonsense", "10.0.0.1"):
             self.assertIsNone(self.why(CLOUDFLARE, HTTP_USER_AGENT="curl/8", HTTP_CF_CONNECTING_IP=made_up), made_up)
         self.assertFalse(WatchedAddress.objects.exists())
 

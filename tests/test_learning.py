@@ -387,7 +387,8 @@ class RecommendedTests(LearningCase):
             self.assertFalse(self.ids() & {"scraper_check.W005", "scraper_check.I001"})
 
     @mock.patch.object(learning, "database", lambda: "sqlite")
-    def test_the_status_page(self):
+    @mock.patch("scraper_check.providers.secret_is_wrong", return_value=False)
+    def test_the_status_page(self, _):
         def says():
             return next((state, words) for state, what, words in status.switches() if what == "Learning from visits")
 

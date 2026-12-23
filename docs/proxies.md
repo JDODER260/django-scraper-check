@@ -50,7 +50,8 @@ sees you at. It must be your own internet address.
    are ignored, because anybody can type them.
 2. Otherwise the header is read **from the right**, past your own proxies, to the first address that isn't one of them.
    Anything further left is only what the visitor typed.
-3. If that is Cloudflare's address, `CF-Connecting-IP` says who the visitor is.
+3. If that is Cloudflare's address, `CF-Connecting-IP` says who the visitor is. If it says one of Cloudflare's own, that is
+   a program running there, and it is asked.
 
 ## Secure connections
 

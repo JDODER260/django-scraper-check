@@ -95,6 +95,10 @@ def going_live(app_configs, **kwargs):
     backend = settings.CACHES.get(conf.CACHE, {}).get("BACKEND", "")
     if backend.endswith("DummyCache"):
         found.append(Warning("The cache in SCRAPER_CHECK['CACHE'] keeps nothing, so pages aren't counted.", id="scraper_check.W003"))
+    if backend.endswith("LocMemCache"):
+        found.append(Info("Every worker process counts pages and missing cookies for itself, so with three workers the limits are about "
+                          "three times as high.", hint="Fine with one worker. With more, point SCRAPER_CHECK['CACHE'] at a cache they "
+                          "share: Redis, Memcached, or Django's file or database cache.", id="scraper_check.I002"))
     if conf.ONLY_WATCH:
         found.append(Warning("SCRAPER_CHECK['ONLY_WATCH'] is on: it counts who would be asked, and asks nobody.",
                              id="scraper_check.W004"))

@@ -29,6 +29,7 @@ from .conf import conf
 GROUPS = ("cloud", "scrapers", "vpn", "home", "search", "cloudflare", "monitors", "relay")
 MAGIC = b"ADDRLST1"
 RECHECK = 600       # seconds between looks for a newer file
+RECHECK_NONE = 15   # the same while there is no file at all
 
 #: Cloudflare's edge, from https://www.cloudflare.com/ips/ : used when a file has none.
 CLOUDFLARE = (
@@ -139,10 +140,10 @@ def read(path):
 def _load():
     global _lists, _built, _looked
     now = time.monotonic()
-    if _lists is not None and now - _looked < RECHECK:
+    if _lists is not None and now - _looked < (RECHECK if _lists else RECHECK_NONE):
         return _lists
     with _lock:
-        if _lists is not None and now - _looked < RECHECK:
+        if _lists is not None and now - _looked < (RECHECK if _lists else RECHECK_NONE):
             return _lists
         _looked = now
         made = built(conf.LISTS_FILE) if conf.LISTS_FILE else 0
@@ -179,6 +180,12 @@ def age():
 def groups_of(address):
     """The groups an address is in, for whoever wants to know why it is asked."""
     return [group for group in GROUPS if inside(group, address)]
+
+
+def look_again():
+    """Look for a newer file at the next visit. What we have is used until then."""
+    global _looked
+    _looked = float("-inf")
 
 
 def forget():
@@ -265,8 +272,9 @@ def trace(request, header):
     ours: anything further left is only what the visitor typed.
 
     When that address is Cloudflare's, the visitor is the one Cloudflare names in
-    CF-Connecting-IP; from anywhere else that header is made up and ignored. Cloudflare's
-    own addresses are never judged: that would be judging everybody at once.
+    CF-Connecting-IP; from anywhere else that header is made up and ignored. If it names one
+    of Cloudflare's own, that is a program running there. If it names nobody, nobody is
+    judged: that would be judging everybody at once. Unless the address is in ASK_IPS.
     """
     address = parse(request.META.get("REMOTE_ADDR"))
     how = "the connection itself"
@@ -285,9 +293,12 @@ def trace(request, header):
     if among(conf.TRUSTED_PROXIES, address):
         return None, "one of TRUSTED_PROXIES, which didn't say who it is"
     if is_cloudflare(address):
-        address, how = parse(request.META.get("HTTP_CF_CONNECTING_IP")), "HTTP_CF_CONNECTING_IP, from Cloudflare"
-        if address is None or is_local(address) or is_cloudflare(address):
+        edge, address = address, parse(request.META.get("HTTP_CF_CONNECTING_IP"))
+        if address is None or is_local(address):
+            if among(conf.ASK_IPS, edge):
+                return edge, f"{how}, one of Cloudflare's own in ASK_IPS"
             return None, "from Cloudflare, which didn't say who it is"
+        how = "HTTP_CF_CONNECTING_IP, from Cloudflare"
     return address, how
 
 

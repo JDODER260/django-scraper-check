@@ -155,7 +155,9 @@ CACHES = {
 SCRAPER_CHECK = {"CACHE": "scrapers", ...}
 ```
 
-Each worker process counts for itself in an in-memory cache. For exact limits use Redis or Memcached.
+Each worker process counts for itself in an in-memory cache. With
+three workers, 60 pages a minute is really about 180, and a program without cookies is noticed later. For exact limits use a
+cache they share: Redis, Memcached, or Django's file or database cache.
 
 ### `KEEP_DAYS`
 Default `30`. How long an address the traffic watcher caught is kept after it was last seen.

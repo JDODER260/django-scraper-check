@@ -176,7 +176,27 @@ class AutoUpdateTests(UpdateCase):
                 if not self.lock.exists() and self.lists.exists():
                     break
                 time.sleep(0.1)
+            self.assertTrue(addresses.ready())          # used at once, not in ten minutes
         self.assertTrue(addresses.built(self.lists))
+
+    def test_another_worker_sees_the_first_lists_soon(self):
+        kept = self.lists.read_bytes()
+        self.lists.unlink()
+        self.assertFalse(addresses.ready())
+        self.lists.write_bytes(kept)
+        self.assertFalse(addresses.ready())
+        with mock.patch.object(addresses.time, "monotonic", return_value=time.monotonic() + addresses.RECHECK_NONE + 1):
+            self.assertTrue(addresses.ready())
+
+    def test_cut_off_by_a_restart_is_tried_again_sooner(self):
+        self.age(8)
+        self.lock.touch()
+        with self.switch(AUTO_UPDATE=True), self.fetching():
+            self.assertIsNone(updating.if_old())
+            before = time.time() - updating.CUT_OFF - 60
+            os.utime(self.lock, (before, before))
+            updating.if_old().join(30)
+        self.assertFalse(self.lock.exists())
 
     def test_one_worker_at_a_time_and_a_failure_waits(self):
         self.age(8)

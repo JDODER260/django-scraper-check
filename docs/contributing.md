@@ -97,7 +97,7 @@ For whoever looks after the project. Once, before the very first release:
 
 Then, every time:
 
-1. Raise `__version__` in `scraper_check/__init__.py`, and write what changed in `CHANGELOG.md`.
+1. Raise the last number of `__version__` in `scraper_check/__init__.py` (0.3.1, 0.3.2...; the others only when the owner says so), and write what changed in `CHANGELOG.md`.
 2. Push, and wait for the tests.
 3. On GitHub: **Releases > Draft a new release**, a new tag `v` + the version (`v0.2.0`), **Publish release**.
 

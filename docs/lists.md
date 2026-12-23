@@ -68,6 +68,7 @@ SCRAPER_CHECK = {"LISTS_ON": ["Spamhaus DROP"], ...}
 <!-- table: off -->
 | List | For | Terms |
 | --- | --- | --- |
+| X4BNet VPN | vpn | [No licence stated](https://github.com/X4BNet/lists_vpn#readme) |
 | Spamhaus DROP | scrapers | [Free under its own terms of use; give credit](https://www.spamhaus.org/drop/terms/) |
 | Stop Forum Spam (30 days) | scrapers | [Not for selling, nor in software you charge for](https://www.stopforumspam.com/license) |
 | FireHOL level 1 | scrapers | [No licence of its own; the lists inside it have theirs, some without commercial use](https://github.com/firehol/blocklist-ipsets#readme) |
@@ -75,6 +76,9 @@ SCRAPER_CHECK = {"LISTS_ON": ["Spamhaus DROP"], ...}
 | FireHOL level 3 | scrapers | [No licence of its own; the lists inside it have theirs, some without commercial use](https://github.com/firehol/blocklist-ipsets#readme) |
 | FireHOL abusers (30 days) | scrapers | [No licence of its own; the lists inside it have theirs, some without commercial use](https://github.com/firehol/blocklist-ipsets#readme) |
 <!-- end -->
+
+X4BNet's list knows more VPN servers than the default ones do, and counts iCloud Private Relay and
+much of Cloudflare's WARP as VPNs too.
 
 FireHOL's lists gather other people's, and some of those (DShield's, for one) are for non-commercial use.
 

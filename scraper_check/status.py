@@ -5,7 +5,7 @@ from django.conf import settings
 from django.db.models import Sum
 from django.utils import timezone
 
-from . import __version__, addresses, learning, names, rules, watch
+from . import __version__, addresses, learning, names, providers, rules, watch
 from .conf import conf
 from .models import CheckDay, HoppingCookie, LastLook, Visit, WatchedAddress
 
@@ -18,7 +18,12 @@ def switches():
     age = addresses.age()
     keys = bool(conf.SITE_KEY and conf.SECRET_KEY)
     yield (OK, "Switched on", "yes") if conf.ENABLED else (LOOK, "Switched on", "no: ENABLED is off, so nobody is asked")
-    yield (OK, "Keys", conf.PROVIDER) if keys else (WRONG, "Keys", "SITE_KEY and SECRET_KEY aren't both set, so nobody is asked")
+    if not keys:
+        yield WRONG, "Keys", "SITE_KEY and SECRET_KEY aren't both set, so nobody is asked"
+    elif providers.secret_is_wrong():
+        yield WRONG, "Keys", f"{conf.PROVIDER} says SECRET_KEY is wrong, so everybody who answers the check gets through"
+    else:
+        yield OK, "Keys", conf.PROVIDER
     if age is None:
         yield WRONG, "Address lists", "none, so nobody is asked: run manage.py update_address_lists"
     else:

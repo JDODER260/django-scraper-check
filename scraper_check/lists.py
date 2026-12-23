@@ -140,6 +140,8 @@ SOURCES = {
     "Countries IPv4": Source("home", _DB + "user-country-ipv4-num.csv", at_home, *_PDDL, needed=True),
     "Countries IPv6": Source("home", _DB + "user-country-ipv6-num.csv", at_home, *_PDDL, needed=True),
     # OFF until you have read their terms and named them in LISTS_ON
+    "X4BNet VPN": Source("vpn", "https://raw.githubusercontent.com/X4BNet/lists_vpn/main/output/vpn/ipv4.txt", lines,
+                         "No licence stated", "https://github.com/X4BNet/lists_vpn#readme", on=False),
     "Spamhaus DROP": Source("scrapers", "https://www.spamhaus.org/drop/drop.txt", lines,
                             "Free under its own terms of use; give credit", "https://www.spamhaus.org/drop/terms/", on=False),
     "Stop Forum Spam (30 days)": Source("scrapers", _FIREHOL + "stopforumspam_30d.ipset", lines,

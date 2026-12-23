@@ -1,4 +1,5 @@
 """Downloading the lists: by `manage.py update_address_lists`, or by the site itself (AUTO_UPDATE)."""
+import contextlib
 import logging
 import os
 import threading
@@ -13,6 +14,7 @@ log = logging.getLogger(__name__)
 
 BIGGEST = 80 * 1024 * 1024      # no list is near this
 TRY_AGAIN = 6 * 60 * 60         # seconds before a failed update by the site itself is tried again
+CUT_OFF = 30 * 60               # one that never finished, because the site was restarted in the middle
 
 
 class Refused(Exception):
@@ -99,7 +101,7 @@ def _our_turn(lock):
     """One worker at a time, and after a failure not again for a while."""
     try:
         lock.parent.mkdir(parents=True, exist_ok=True)
-        if lock.exists() and time.time() - lock.stat().st_mtime > TRY_AGAIN:
+        if lock.exists() and time.time() - lock.stat().st_mtime > (TRY_AGAIN if lock.stat().st_size else CUT_OFF):
             lock.unlink(missing_ok=True)
         os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
         return True
@@ -110,10 +112,13 @@ def _our_turn(lock):
 def _in_background(lock):
     try:
         update()
+        addresses.look_again()
         lock.unlink(missing_ok=True)
         log.info("scraper check: new address lists")
     except Exception as e:      # noqa: BLE001 - tried again in TRY_AGAIN; the old lists still work
         log.warning("scraper check: the address lists were not updated: %s", e)
+        with contextlib.suppress(OSError):
+            lock.write_text("failed", encoding="ascii")
 
 
 def if_old():

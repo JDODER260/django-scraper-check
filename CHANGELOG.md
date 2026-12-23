@@ -1,5 +1,25 @@
 # What changed
 
+## 0.3.1
+
+After updating, run `update_address_lists`.
+
+**Fixed**
+
+* a program running on Cloudflare's own servers is asked. It was never looked at. If your site isn't behind Cloudflare, name
+  those addresses in `ASK_IPS`, which works for them now too
+* a site that fetches its first lists by itself uses them seconds later, not up to ten minutes
+* an update cut off by a restart is tried again after half an hour, not six
+
+**New**
+
+* the admin's status page asks your provider whether `SECRET_KEY` is right. With a wrong one everybody who answers the check
+  gets through, and only the log said so
+* the list `X4BNet VPN`, off until you name it in `LISTS_ON`: more VPN servers, iCloud Private Relay and much of Cloudflare's
+  WARP
+* `check --deploy` says when every worker counts for itself
+* tested on Python 3.15
+
 ## 0.3.0
 
 After updating, run `migrate`, then `update_address_lists`.

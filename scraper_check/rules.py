@@ -100,6 +100,8 @@ def on_a_list(address, agent):
     for why, group in (("scraper", "scrapers"), ("vpn", "vpn"), ("cloud", "cloud")):
         if addresses.inside(group, address):
             return why
+    if addresses.is_cloudflare(address):        # nobody lives there: a program on Cloudflare's own servers
+        return "cloud"
     if conf.ASK_ABROAD and addresses.abroad(address):
         return "abroad"
     return "watcher" if watch.verdict(address) == "watched" else None
