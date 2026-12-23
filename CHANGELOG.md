@@ -1,5 +1,10 @@
 # What changed
 
+## 0.3.2
+
+* works on Python 3.8 to 3.15, PyPy and the free-threaded Python 3.14, with Django 4.2 to 6.1. It needed Python 3.12 and
+  Django 5.2 before. Nothing else changed
+
 ## 0.3.1
 
 After updating, run `update_address_lists`.

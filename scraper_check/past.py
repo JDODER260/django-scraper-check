@@ -9,7 +9,7 @@ from collections import Counter, defaultdict
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import NamedTuple
+from typing import NamedTuple, Optional
 from urllib.parse import unquote, urlsplit
 
 from django.conf import settings
@@ -36,7 +36,7 @@ class PastVisit(NamedTuple):
     path: str
     referer: str = ""
     agent: str = ""
-    cookie: str | None = None
+    cookie: Optional[str] = None
     given: str = ""
     signed_in: bool = False
     passed: bool = False        # this is where they passed a check

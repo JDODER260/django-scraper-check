@@ -12,7 +12,7 @@ import json
 import logging
 import re
 import time
-from functools import cache, lru_cache
+from functools import lru_cache
 from pathlib import Path
 
 from .conf import conf
@@ -145,7 +145,7 @@ def company(kind):
     yes, no = words(found[kind]), words(found["not_hosting"])
     also = HOST_IN_IT if kind == "hosting" else None
 
-    @cache
+    @lru_cache(maxsize=None)
     def matches(owner):
         plain = re.sub(r"[-_,]", " ", owner)
         return bool(yes.search(plain) or (also and also.search(plain))) and not no.search(plain)
