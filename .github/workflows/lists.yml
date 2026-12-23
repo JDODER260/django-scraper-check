@@ -34,6 +34,7 @@ jobs:
         run: |
           tell() {        # title, label, file: one open issue of each kind, kept up to date
             [ -s "$3" ] || return 0
+            gh label create "$2" --force
             number=$(gh issue list --state open --label "$2" --json number --jq '.[0].number // empty')
             if [ -n "$number" ]; then gh issue edit "$number" --body-file "$3"
             else gh issue create --title "$1" --label "$2" --body-file "$3"; fi

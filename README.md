@@ -42,7 +42,7 @@ SCRAPER_CHECK = {
     "SITE_KEY": os.environ.get("TURNSTILE_SITE_KEY", ""),       # free, from Cloudflare Turnstile
     "SECRET_KEY": os.environ.get("TURNSTILE_SECRET_KEY", ""),   # (hCaptcha and reCAPTCHA work too)
     "LISTS_FILE": BASE_DIR / "address-lists" / "addresses.bin",
-    "AUTO_UPDATE": True,                    # new lists every week, by itself
+    "AUTO_UPDATE": True,                    # new lists every week, by itself (small server? see the docs)
     "ADDRESS_HEADER": "HTTP_X_REAL_IP",     # where your proxy puts the visitor's address
     "EXEMPT_PATHS": ["/api/", "/webhooks/"],
 }

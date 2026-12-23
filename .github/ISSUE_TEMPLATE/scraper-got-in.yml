@@ -11,7 +11,7 @@ body:
     validations: {required: true}
   - type: textarea
     id: how
-    attributes: {label: How did it behave?, description: "How many pages, how fast, cookies or not, one address or many, whose network (its name, not the address)."}
+    attributes: {label: "How did it behave?", description: "How many pages, how fast, cookies or not, one address or many, whose network (its name, not the address)."}
     validations: {required: true}
   - type: input
     id: who

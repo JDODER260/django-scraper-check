@@ -11,7 +11,7 @@ body:
     validations: {required: true}
   - type: input
     id: site
-    attributes: {label: What kind of site?, description: "Only if you like, and not its name.", placeholder: "A shop, mostly customers in one country"}
+    attributes: {label: "What kind of site?", description: "Only if you like, and not its name.", placeholder: "A shop, mostly customers in one country"}
   - type: textarea
     id: more
     attributes: {label: Anything you noticed}

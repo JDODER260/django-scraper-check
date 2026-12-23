@@ -86,7 +86,14 @@ in `docs/lists.md`. Tests hold the documentation to that.
 
 ## Making a release
 
-For whoever looks after the project:
+For whoever looks after the project. Once, before the very first release:
+
+1. Make an account at [pypi.org](https://pypi.org/account/register/) and switch on two-factor sign-in.
+2. Open [Publishing](https://pypi.org/manage/account/publishing/) in your account, and under *Add a new pending publisher*,
+   GitHub, fill in: project name `django-scraper-check`, owner `JDODER260`, repository `django-scraper-check`, workflow
+   `release.yml`, environment `pypi`.
+
+Then, every time:
 
 1. Raise `__version__` in `scraper_check/__init__.py`, and write what changed in `CHANGELOG.md`.
 2. Push, and wait for the tests.
