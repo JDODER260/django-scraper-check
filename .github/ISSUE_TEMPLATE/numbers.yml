@@ -1,0 +1,17 @@
+name: My numbers
+description: How the check does on your site. Only numbers. It shows which rules stop real people.
+labels: [numbers]
+body:
+  - type: markdown
+    attributes:
+      value: "**Issues are public. Please do not post anybody's internet address**, not in pasted text either."
+  - type: textarea
+    id: numbers
+    attributes: {label: "What does \"manage.py scraper_report\" print?", render: text}
+    validations: {required: true}
+  - type: input
+    id: site
+    attributes: {label: What kind of site?, description: "Only if you like, and not its name.", placeholder: "A shop, mostly customers in one country"}
+  - type: textarea
+    id: more
+    attributes: {label: Anything you noticed}

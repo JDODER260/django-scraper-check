@@ -1,0 +1,6 @@
+.scraper-status table { margin: 0 0 1.5rem; }
+.scraper-status .is-ok, .scraper-status .is-look, .scraper-status .is-wrong { font-weight: 700; white-space: nowrap; }
+.scraper-status .is-ok::before { content: "\2713\00a0"; }
+.scraper-status .is-look::before { content: "\0021\00a0"; }
+.scraper-status .is-wrong::before { content: "\2717\00a0"; }
+.scraper-status .is-wrong { color: var(--error-fg, #ba2121); }

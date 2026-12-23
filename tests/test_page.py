@@ -10,9 +10,9 @@ from django.test import Client, SimpleTestCase, TestCase, override_settings
 
 from scraper_check import rules
 from scraper_check.models import CheckDay, WatchedAddress
-from scraper_check.testing import CHROME, CLOUD, GOOGLE, HOME, LISTED, SCRAPER, ScraperCheckMixin
+from scraper_check.testing import CHROME, GOOGLE, HOME, LISTED, MONITOR, SCRAPER, ScraperCheckMixin
 
-URLOPEN = "scraper_check.turnstile.urllib.request.urlopen"
+URLOPEN = "scraper_check.providers.urllib.request.urlopen"
 CHECK = "cf-turnstile"
 
 
@@ -59,7 +59,7 @@ class PageTests(SiteCase):
         with cloudflare(False, "invalid-input-response"):
             self.assertContains(self.answer(), "finish. Wait", status_code=403)
         with mock.patch(URLOPEN) as asked:
-            for nothing in ("", "x" * 3000):
+            for nothing in ("", "x" * 9000):
                 self.assertEqual(self.answer(token=nothing).status_code, 403)
         asked.assert_not_called()
         self.assertEqual(self.open("/", SCRAPER).status_code, 403)
@@ -67,7 +67,7 @@ class PageTests(SiteCase):
     def test_when_the_check_itself_is_broken_people_go_on(self):
         for broken in (mock.patch(URLOPEN, side_effect=urllib.error.URLError("down")), cloudflare(False, "invalid-input-secret")):
             self.client.cookies.pop("sessionid", None)
-            with broken, self.assertLogs("scraper_check.turnstile", "WARNING"):
+            with broken, self.assertLogs("scraper_check.providers", "WARNING"):
                 self.assertEqual(self.answer().status_code, 302)
             self.assertEqual(self.open("/", SCRAPER).status_code, 200)
 
@@ -101,7 +101,7 @@ class LeftAloneTests(SiteCase):
 
     def test_search_engines_monitors_and_this_server(self):
         self.assertEqual(self.open("/", GOOGLE, {"HTTP_USER_AGENT": "Mozilla/5.0 (compatible; Googlebot/2.1)"}).status_code, 200)
-        self.assertEqual(self.open("/", CLOUD, {"HTTP_USER_AGENT": "Mozilla/5.0+(compatible; UptimeRobot/2.0)"}).status_code, 200)
+        self.assertEqual(self.open("/", MONITOR, {"HTTP_USER_AGENT": "Mozilla/5.0+(compatible; UptimeRobot/2.0)"}).status_code, 200)
         self.assertEqual(self.client.get("/", REMOTE_ADDR="127.0.0.1", HTTP_USER_AGENT="curl/8").status_code, 200)
 
     def test_people_signed_in(self):

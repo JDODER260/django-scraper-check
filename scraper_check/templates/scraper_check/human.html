@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% translate "Are you human?" %}</title>
   <link rel="stylesheet" href="{% static 'scraper_check/human.css' %}">
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+  <script src="{{ provider.script }}"{% if nonce %} nonce="{{ nonce }}"{% endif %} async defer></script>
 </head>
 <body>
 <main>
@@ -15,7 +15,8 @@
   <form method="post" action="{% url 'scraper_check:human' %}">
     {% csrf_token %}
     <input type="hidden" name="next" value="{{ next }}">
-    <div class="cf-turnstile" data-sitekey="{{ site_key }}"></div>
+    <input type="hidden" name="why" value="{{ why }}">
+    <div class="{{ provider.css_class }}" data-sitekey="{{ site_key }}"></div>
     <button type="submit">{% translate "Continue" %}</button>
   </form>
   <noscript><p>{% translate "Turn on JavaScript to do the check." %}</p></noscript>

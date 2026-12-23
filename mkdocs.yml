@@ -1,0 +1,51 @@
+# Material for MkDocs is looked after until May 2027. Its successor, Zensical, reads this same file.
+site_name: django-scraper-check
+site_description: An "Are you human?" page for the visitors who look like scrapers. Never a block.
+site_url: https://jdoder260.github.io/django-scraper-check/
+repo_url: https://github.com/JDODER260/django-scraper-check
+repo_name: django-scraper-check
+edit_uri: edit/main/docs/
+theme:
+  name: material
+  font: false       # no fonts from Google: this site asks nobody else for anything
+  features: [navigation.instant, navigation.top, content.code.copy, content.action.edit, toc.follow]
+  icon:
+    logo: material/account-check
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: teal
+      accent: teal
+      toggle: {icon: material/weather-night, name: Dark}
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: teal
+      accent: teal
+      toggle: {icon: material/weather-sunny, name: Light}
+plugins: [search]
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc: {permalink: true}
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.snippets: {base_path: [.], check_paths: true}
+  - pymdownx.tabbed: {alternate_style: true}
+validation:
+  links: {anchors: warn, unrecognized_links: warn}
+nav:
+  - Start here: index.md
+  - Set it up: install.md
+  - The visitor's address: proxies.md
+  - Who is asked, and who isn't: how-it-works.md
+  - Every setting: settings.md
+  - The address lists: lists.md
+  - Keeping it up to date: updating.md
+  - Make it yours: customising.md
+  - Is it working?: watching.md
+  - Something's wrong: troubleshooting.md
+  - Testing: testing.md
+  - Privacy and the law: legal.md
+  - Help make it better: contributing.md
+  - What changed: changelog.md

@@ -1,0 +1,65 @@
+{
+  "scrapers": [
+    "ahrefs", "ai2bot", "amazonbot", "anthropic-ai", "apifybot", "barkrowler", "blexbot", "brightbot", "bytespider",
+    "ccbot", "chatgpt-user", "claude-searchbot", "claude-user", "claude-web", "claudebot", "cohere-", "crawl4ai",
+    "dataforseo", "deepseekbot", "diffbot", "dotbot", "exasearchbot", "firecrawl", "friendlycrawler", "geedo",
+    "gptbot", "headlesschrome", "iaskspider", "icc-crawler", "imagesift", "img2dataset", "isscyberriskcrawler",
+    "kimibot", "laion-huggingface", "laiondownloader", "meta-externala", "meta-externalf", "meta-webindexer",
+    "mistralai", "mj12bot", "moonshotbot", "oai-searchbot", "omgili", "pangubot", "panscient", "perplexity",
+    "petalbot", "phindbot", "qwenbot", "scrapy", "semrush", "serpstat", "tavilybot", "tiktokspider", "timpibot",
+    "velenpublicwebcrawler", "webzio", "youbot", "zoominfo"
+  ],
+  "hosting": [
+    "1&1", "31173 services", "a2 hosting", "aeza", "alexhost", "alibaba", "amazon", "choopa", "clouvider", "colo",
+    "colocation", "colocrossing", "constant company", "contabo", "coreweave", "data center", "data centers",
+    "data centre", "data centres", "datacamp", "datacenter", "datacenters", "datacentre", "dedicated", "digitalocean",
+    "dreamhost", "eonix", "equinix metal", "fdcservers", "frantech", "glesys", "go daddy", "godaddy", "google cloud",
+    "heroku", "hetzner", "hivelocity", "host", "hosting", "hostinger", "hostpapa", "hostroyale", "hostwinds",
+    "huawei cloud", "huawei clouds", "ibm cloud", "idc", "idcf", "interserver", "ionos", "it hostline", "it7 networks",
+    "iweb", "kamatera", "latitude.sh", "leaseweb", "linode", "liquid web", "m247", "microsoft", "multacom",
+    "namecheap", "netcup", "new dream network", "nocix", "oracle", "ovh", "packet host", "packethub", "performive",
+    "phoenixnap", "plusserver", "psychz", "quadranet", "quickpacket", "rackspace", "ramnode", "reliablesite",
+    "sakura internet", "scaleway", "secured servers", "selectel", "server", "servers", "singlehop", "softlayer",
+    "tencent", "ucloud", "unified layer", "upcloud", "vds", "velia.net", "volcano engine", "vps", "vultr", "webhost",
+    "webhosting", "worldstream", "zenlayer", "cloud"
+  ],
+  "vpn": [
+    "31173 services", "cyberzone", "mullvad", "nordvpn", "packethub", "perimeter 81", "proton ag", "protonvpn",
+    "surfshark", "vpn", "windscribe"
+  ],
+  "not_hosting": [
+    "akamai international", "akamai technologies", "cloudflare", "fastly", "forcepoint", "netskope", "radware",
+    "the cloud networks", "zscaler"
+  ],
+  "robots": [
+    "AddSearchBot", "AgentDataBot", "AgentTimes", "AGI Agent", "AI2Bot", "AI2Bot-DeepResearchEval", "Ai2Bot-Dolma",
+    "aiHitBot", "AIWebIndex", "amazon-kendra", "amazon-QBusiness", "Amazonbot", "AmazonBuyForMe", "Amzn-SearchBot",
+    "Amzn-User", "Andibot", "Anomura", "anthropic-ai", "ApifyBot", "ApifyWebsiteContentCrawler", "Applebot-Extended",
+    "Aranet-SearchBot", "atlassian-bot", "Awario", "AzureAI-SearchBot", "bedrockbot", "bigsur.ai", "BixelBot",
+    "Brightbot", "Brightbot 1.0", "BuddyBot", "Bytespider", "CartAI Agentic Commerce", "CCBot", "Channel3Bot",
+    "ChatGLM-Spider", "ChatGPT Agent", "ChatGPT-User", "ClarityBot", "Claude-Agent", "Claude-Code", "Claude-SearchBot",
+    "Claude-User", "Claude-Web", "ClaudeBot", "CledaraBot", "Cloudflare-AutoRAG", "CloudflareBrowserRenderingCrawler",
+    "CloudVertexBot", "Codex", "cohere-ai", "cohere-training-data-crawler", "Cotoyogi", "CragCrawler", "Crawl4AI",
+    "Crawlspace", "Cursor", "DataForSeoBot", "Datenbank Crawler", "DeepSeekBot", "Devin", "Diffbot", "Diffbot-User",
+    "DoubaoBot", "DuckAssistBot", "Echobot Bot", "EchoboxBot", "ElevenlabsBot", "ElevenlabsCrawler", "ERNIEBot",
+    "ExaBot", "ExaSearchBot", "ExaUser", "FacebookBot", "Factset_spyderbot", "FirecrawlAgent", "FreeSerpAIBot",
+    "FriendlyCrawler", "Geedo", "GeistHaus-PageFetcher", "Gemini-Deep-Research", "GeneralRetrievalBot", "Google-Agent",
+    "Google-CloudVertexBot", "Google-Extended", "Google-Firebase", "Google-Gemini-CLI", "Google-GeminiNotebook",
+    "Google-NotebookLM", "GoogleAgent-Mariner", "GoogleAgent-URLContext", "GoogleOther", "GoogleOther-Image",
+    "GoogleOther-Video", "GPTBot", "Grok Bot", "GrokAppAndroid", "GrokBot", "Haiku-SearchBot", "HarkBot", "HatchFeed",
+    "HenkBot", "Hunyuan", "iAskBot", "iaskspider", "ICC-Crawler", "ImagesiftBot", "imageSpider", "img2dataset",
+    "ISSCyberRiskCrawler", "Kangaroo Bot", "KeenableBot", "Kimi-Agent", "Kimi-SearchBot", "Kimi-User", "KimiBot",
+    "KlaviyoAIBot", "KunatoCrawler", "laion-huggingface-processor", "LAIONDownloader", "Lightpanda", "Liner-User",
+    "LinerBot", "Linguee Bot", "LinkupBot", "Manus-User", "meta-externalagent", "meta-externalfetcher",
+    "meta-webindexer", "MiniMaxAgent", "MistralAI-Index", "MistralAI-Training", "MistralAI-User", "MoonshotBot",
+    "Mozilla-Tabstack", "MyCentralAIScraperBot", "NagetBot", "netEstate Imprint Crawler", "newsai", "NotebookLM",
+    "NovaAct", "OAI-AdsBot", "OAI-SearchBot", "omgili", "omgilibot", "opencode", "PanguBot", "Panscient",
+    "panscient.com", "Payhawk Invoice Fetching Agent", "Perplexity-User", "PerplexityBot", "PetalBot", "PhindBot",
+    "Poggio-Citations", "Poseidon Research Crawler", "qodercli", "QualifiedBot", "Querit-SearchBot", "QueritBot",
+    "QuillBot", "quillbot.com", "QwenBot", "Reflectionbot", "SBIntuitionsBot", "Scrapy", "ScryBot", "SemrushBot-OCOB",
+    "SemrushBot-SWA", "Shap-User", "ShapBot", "Sidetrade indexer bot", "Sofya-User", "SofyaBot",
+    "SunriseTranscriptionReach", "TavilyBot", "Terra Cotta", "TerraCotta", "Thinkbot", "TikTokSpider", "Timpibot",
+    "TongyiBot", "Trae", "TwinAgent", "UseAI", "VelenPublicWebCrawler", "WARDBot", "Webzio-Extended", "wpbot",
+    "WRTNBot", "xAI-Grok", "YandexAdditional", "YandexAdditionalBot", "YiBot", "YiyanBot", "YouBot", "ZanistaBot"
+  ]
+}

@@ -5,19 +5,20 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
-from . import passes, rules, turnstile
+from . import csp, passes, providers, rules
 from .conf import conf
 
 
-def page(request, next_url, error="", status=403):
+def page(request, next_url, error="", status=403, why=""):
     """The check itself. 403 so no search engine or cache keeps it as the page that was asked for."""
-    request.asking_if_human = True          # for a site whose content policy must let Cloudflare's box in
+    request.asking_if_human = True          # for a site that writes its content policy itself
     response = render(request, conf.TEMPLATE, {
-        "next": next_url, "error": error, "site_key": conf.TURNSTILE_SITE_KEY}, status=status)
+        "next": next_url, "error": error, "why": why, "site_key": conf.SITE_KEY,
+        "provider": providers.provider(), "nonce": csp.nonce(request)}, status=status)
     response["X-Robots-Tag"] = "noindex, nofollow"
     add_never_cache_headers(response)
     response._has_been_logged = True        # it isn't an error, so Django needn't log it as one
-    return response
+    return csp.open_for(response)
 
 
 @require_http_methods(["GET", "HEAD", "POST"])
@@ -31,7 +32,9 @@ def human(request):
         return redirect(next_url)
     if request.method != "POST":
         return page(request, next_url, status=200)
-    if not turnstile.verify(request):
-        return page(request, next_url, _("The check didn't finish. Wait for the green tick, then press the button again."))
-    passes.give_pass(request)
+    why = request.POST.get("why", "")
+    if not providers.verify(request):
+        return page(request, next_url, why=why, error=_(
+            "The check didn't finish. Wait for the green tick, then press the button again."))
+    passes.give_pass(request, why)
     return redirect(next_url)

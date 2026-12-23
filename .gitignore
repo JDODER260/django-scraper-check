@@ -5,7 +5,12 @@ __pycache__/
 venv/
 build/
 dist/
+site/
 *.egg-info/
+.ruff_cache/
+.coverage
 *.sqlite3
 addresses.bin
+names.json.part
+*.updating
 .env

@@ -1,0 +1,42 @@
+# What changed
+
+## 0.2.0
+
+The first release on PyPI.
+
+**Lists that anybody may use.** Everything on by default is now public domain, MIT, or published by the company it is about.
+X4BNet, FireHOL and Stop Forum Spam are gone from the defaults, because their terms are missing or don't allow every use.
+Hosting and VPN companies are now picked out of the public-domain routing table by name, and countries come from a table
+that is still being updated.
+
+**New**
+
+* `AUTO_UPDATE`: a running site keeps its lists fresh by itself. `UPDATE_NAMES`: newer names between releases
+* *Is it working?* in the admin: what is set up wrong, the address it sees you at, and which rules stop real people
+* `manage.py explain_address` and `manage.py scraper_report`
+* `ONLY_WATCH`, to try it without asking anybody
+* `TRUSTED_PROXIES`: load balancers and CDNs with public addresses, and `X-Forwarded-For` through several proxies
+* hCaptcha and reCAPTCHA besides Turnstile (`PROVIDER`)
+* works under ASGI without a detour
+* signals: `asked` and `passed`
+* the content policy of Django 6 and django-csp opens for the check page by itself
+* `LISTS_ON`, `LISTS_OFF`, `EXTRA_LISTS`, `ALLOW_NAMES`, `ASK_NAMES`, `KEEP_DAYS`
+* German, Spanish, French, Dutch and Brazilian Portuguese
+* `robots_lines()` knows nearly 200 AI crawlers
+
+**Different**
+
+* `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are now `SITE_KEY` and `SECRET_KEY`
+* uptime monitors are let through by address, no longer by a name anybody can type
+* `scraper_check.turnstile` is now `scraper_check.providers`
+* run `migrate`, then `update_address_lists`
+
+**Fixed**
+
+* every page got `Vary: Cookie`, so caches in front of a site kept fewer of them
+* `100.64.0.0/10`, which some hosting platforms use inside, was taken for a visitor
+* a check page that couldn't be drawn was an error page. Now the visitor gets in
+
+## 0.1.0
+
+The first version, on GitHub only.

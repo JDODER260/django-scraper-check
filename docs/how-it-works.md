@@ -1,0 +1,44 @@
+# Who is asked, and who isn't
+
+## Asked
+
+| Reason | What it means |
+| --- | --- |
+| Says it's a scraper | GPTBot, ClaudeBot, Bytespider, Ahrefs, headless Chrome and others, by the name they give |
+| Known scraper | the addresses AI companies' crawlers publish, and addresses that programs were seen using lately, borrowed home connections too |
+| Rented server | AWS, Google Cloud, Azure, Oracle, DigitalOcean, OVH, Hetzner and about 1,900 more networks of hosting companies |
+| VPN or Tor | VPN companies' networks and Tor exits |
+| Not a real browser | a browser's name without the headers that browser always sends |
+| Too many pages at once | more than 60 different pages a minute, or 600 an hour |
+| Found by the traffic watcher | asked for `/.env`, `/wp-login.php` and the like, or never keeps a cookie |
+| From another country | only if you switch it on |
+
+## Never asked
+
+* anything that isn't a `GET` or `HEAD`: forms, APIs, webhooks
+* static files, media, `robots.txt`, the sitemap, the favicon, `/.well-known/`, and everything in `EXEMPT_PATHS`
+* people signed in
+* search engines' own crawlers (Google, Bing, Apple, DuckDuckGo) and uptime monitors (UptimeRobot, Pingdom, StatusCake),
+  **by address**: a program that only borrows their names is asked
+* your own server and private networks, and everything in `ALLOW_IPS`
+* whoever passed the check in the last 12 hours, unless they open too many pages again
+* anybody whose address can't be told for sure
+
+Apple's Private Relay and Cloudflare's WARP carry ordinary people, so they aren't counted as rented servers or VPNs.
+
+## What happens then
+
+The visitor gets a small page with a box to tick, in place of the one they asked for (status 403 and `noindex`, so no search
+engine keeps it). They tick it and land on the page they wanted. That is kept in their session for `PASS_HOURS`.
+
+For a visitor who isn't asked, all this costs well under a millisecond: the lists are packed numbers in memory, shared by
+nobody and looked up by halving.
+
+## The traffic watcher
+
+* **Hidden files.** Nobody's browser asks for `/.env`, or for `/wp-login.php` on a Django site. Once is enough.
+* **Never keeps a cookie.** If you name a cookie every visitor gets (`VISITOR_COOKIE`), an address that opens six or more
+  pages in a day and hardly ever brings it back is a program.
+
+What it finds is asked until 30 days after it was last seen. An address where somebody signed in or passed the check is
+never watched. Finds are in the admin, where you can let one in for good.

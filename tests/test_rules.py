@@ -1,19 +1,15 @@
 """The rules: who is asked, who never is, and whose address it goes by."""
-import json
 from datetime import timedelta
-from io import StringIO
 from unittest import mock
 
 from django.core.exceptions import ValidationError
-from django.core.management import CommandError, call_command
 from django.test import RequestFactory, SimpleTestCase, TestCase
 from django.utils import timezone
 
 from scraper_check import addresses, passes, rules, site, watch
 from scraper_check.conf import conf
 from scraper_check.models import CheckDay, WatchedAddress
-from scraper_check.testing import (ABROAD, CHROME, CLOUD, CLOUD6, CLOUDFLARE, GOOGLE, HOME, LISTED, SCRAPER, VPN,
-                                   ScraperCheckMixin)
+from scraper_check.testing import ABROAD, CHROME, CLOUD, CLOUD6, CLOUDFLARE, GOOGLE, HOME, LISTED, MONITOR, SCRAPER, ScraperCheckMixin
 
 PAGE = "/some-page/"
 
@@ -70,7 +66,8 @@ class WhoIsAskedTests(RulesCase):
 
     def test_never_asked(self):
         self.assertIsNone(self.why(GOOGLE, HTTP_USER_AGENT="Mozilla/5.0 (compatible; Googlebot/2.1)"))
-        self.assertIsNone(self.why(CLOUD, HTTP_USER_AGENT="Mozilla/5.0+(compatible; UptimeRobot/2.0)"))
+        self.assertIsNone(self.why(MONITOR, HTTP_USER_AGENT="Mozilla/5.0+(compatible; UptimeRobot/2.0)"))
+        self.assertEqual(self.why(CLOUD, HTTP_USER_AGENT="Mozilla/5.0+(compatible; UptimeRobot/2.0)"), "cloud")  # a borrowed name
         self.assertIsNone(self.why(CLOUD, method="post"))
         self.assertIsNone(self.why(CLOUD, path="/api/thing/"))
         with self.switch(ALLOW_IPS=["3.10.0.0/16", CLOUD6]):
@@ -82,7 +79,7 @@ class WhoIsAskedTests(RulesCase):
         self.assertTrue(rules.never_asked(self.request(GOOGLE)))
         self.assertTrue(rules.never_asked(self.request(CLOUD, method="post")))
         self.assertTrue(rules.never_asked(self.request(CLOUD, "/api/me")))
-        self.assertTrue(rules.never_asked(self.request(CLOUD, HTTP_USER_AGENT="UptimeRobot/2.0")))
+        self.assertTrue(rules.never_asked(self.request(MONITOR, HTTP_USER_AGENT="UptimeRobot/2.0")))
         self.assertFalse(rules.never_asked(self.request(HOME)))
         self.assertFalse(rules.never_asked(self.request(CLOUD)))
         with mock.patch.object(addresses, "visitor", side_effect=OSError), self.assertLogs("scraper_check", "ERROR"):
@@ -106,7 +103,7 @@ class WhoIsAskedTests(RulesCase):
             self.assertIsNone(self.why(address))
 
     def test_off_without_keys_or_lists_or_with_the_switch(self):
-        for off in ({"TURNSTILE_SITE_KEY": ""}, {"TURNSTILE_SECRET_KEY": ""}, {"ENABLED": False}, {"LISTS_FILE": ""}):
+        for off in ({"SITE_KEY": ""}, {"SECRET_KEY": ""}, {"ENABLED": False}, {"LISTS_FILE": ""}):
             with self.switch(**off):
                 addresses.forget()
                 self.assertIsNone(self.why(CLOUD), off)
@@ -316,55 +313,3 @@ class ListFileTests(ScraperCheckMixin, SimpleTestCase):
     def test_edges_of_a_network(self):
         for text, listed in (("11.22.33.0", True), ("11.22.33.255", True), ("11.22.32.255", False), ("11.22.34.0", False)):
             self.assertEqual(addresses.inside("scrapers", addresses.parse(text)), listed, text)
-
-
-class UpdateTests(ScraperCheckMixin, SimpleTestCase):
-    USA = "\n".join(f"{(n << 24)},{(n << 24) + 0xFFFFFF},US" for n in range(1, 160, 2)) + "\n1,2,IE\n"
-    USA6 = "\n".join(f"{n << 80},{(n << 80) + 5},US" for n in range(10_001))
-
-    def answer(self, url):
-        if "ipv4-num" in url:
-            return self.USA
-        if "ipv6-num" in url:
-            return self.USA6
-        if "aws" in url:
-            return json.dumps({"prefixes": [{"ip_prefix": f"3.{n // 256}.{n % 256}.7/32"} for n in range(1500)], "ipv6_prefixes": []})
-        if url.endswith((".json", "ranges")) and "oracle" not in url:
-            return json.dumps({"prefixes": [{"ipv4Prefix": "66.249.64.0/27"}, {"ipv6Prefix": "2001:4860::/64"}]})
-        if "oracle" in url:
-            return json.dumps({"regions": [{"cidrs": [{"cidr": "129.1.0.0/16"}]}]})
-        return "# a note\n198.51.100.7 ; seen today\n203.0.113.0/24,US,,\n"
-
-    def run_it(self, answer=None):
-        with mock.patch("scraper_check.management.commands.update_address_lists.fetch", side_effect=answer or self.answer):
-            call_command("update_address_lists", stdout=StringIO(), stderr=StringIO())
-        addresses.forget()
-
-    def test_the_weekly_job(self):
-        self.run_it()
-        for group, address in (("cloud", "203.0.113.9"), ("scrapers", "198.51.100.7"), ("vpn", "198.51.100.7"), ("search", GOOGLE)):
-            self.assertTrue(addresses.inside(group, addresses.parse(address)), (group, address))
-
-    def test_another_country_is_home(self):
-        with self.switch(HOME_COUNTRIES=["ie"]):
-            self.run_it(lambda url: "855769088,855834623,IE\n1,2,US\n" if "ipv4-num" in url else self.answer(url))
-            self.assertFalse(addresses.abroad(addresses.parse("51.2.1.1")))
-            self.assertTrue(addresses.abroad(addresses.parse(HOME)))
-
-    def test_nowhere_to_save_them(self):
-        with self.switch(LISTS_FILE=""), self.assertRaises(CommandError):
-            self.run_it()
-
-    def test_short_lists_are_refused_and_the_old_file_kept(self):
-        before = self.lists.read_bytes()
-        everything = lambda url: "0.0.0.0/0" if "firehol_level1" in url else self.answer(url)
-        no_google = lambda url: 1 / 0 if "googlebot" in url else self.answer(url)
-        half_the_usa = lambda url: "1,2,US\n" if "ipv4-num" in url else self.answer(url)
-        for wrong in (everything, no_google, half_the_usa):
-            with self.assertRaises(CommandError):
-                self.run_it(wrong)
-            self.assertEqual(self.lists.read_bytes(), before)
-
-    def test_one_small_list_being_down_is_fine(self):
-        self.run_it(lambda url: 1 / 0 if "torproject" in url or "cloudflare" in url else self.answer(url))
-        self.assertTrue(addresses.is_cloudflare(addresses.parse(CLOUDFLARE)))

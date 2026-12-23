@@ -1,0 +1,128 @@
+# Every setting
+
+All of them go in one dictionary, and all of them have a default:
+
+```python
+SCRAPER_CHECK = {"SITE_KEY": "...", "SECRET_KEY": "...", "LISTS_FILE": "..."}
+```
+
+`manage.py check` tells you about a misspelled one.
+
+## The check
+
+### `ENABLED`
+Default `True`. The off switch.
+
+### `PROVIDER`
+Default `"turnstile"`. Who draws the box: `"turnstile"` (Cloudflare), `"hcaptcha"` or `"recaptcha"` (Google, version 2, the
+box to tick).
+
+### `SITE_KEY`
+Default `""`. The provider's public key for your domain. Without both keys, nobody is asked.
+
+### `SECRET_KEY`
+Default `""`. Its secret key. Keep it out of git.
+
+### `PASS_HOURS`
+Default `12`. How long passing counts.
+
+### `ONLY_WATCH`
+Default `False`. `True` counts and logs who would be asked, and asks nobody. For trying it out.
+
+### `TEMPLATE`
+Default `"scraper_check/human.html"`. [Your own page](customising.md#your-own-page).
+
+## Who the visitor is
+
+### `ADDRESS_HEADER`
+Default `""`. The header your proxy writes the visitor's address in, the way Django names it: `"HTTP_X_REAL_IP"` or
+`"HTTP_X_FORWARDED_FOR"`. [Read this first](proxies.md).
+
+### `TRUSTED_PROXIES`
+Default `[]`. Addresses or networks of proxies of yours that reach the site from a public address. Private ones are known
+already.
+
+### `SIGNED_IN`
+Default `"scraper_check.site.is_authenticated"`. The dotted path of a function that takes the request and says whether this
+is somebody signed in, if your site doesn't use Django's own accounts.
+
+### `VISITOR_COOKIE`
+Default `""`. A cookie **every** visitor gets on their first page, if your site has one. Who never brings it back is a
+program. Leave it empty if only some visitors get it: the others would be asked.
+
+## Who is asked
+
+### `ALLOW_IPS`
+Default `[]`. Addresses or networks that are never asked: the office, your own server's public address.
+
+### `ASK_IPS`
+Default `[]`. Addresses or networks that are always asked.
+
+### `ALLOW_NAMES`
+Default `[]`. Parts of a User-Agent that are never asked, for a monitor or a partner without fixed addresses. Anybody can
+type a name, so pick one nobody would guess.
+
+### `ASK_NAMES`
+Default `[]`. Parts of a User-Agent that are always asked, besides the ones the package knows.
+
+### `EXEMPT_PATHS`
+Default `[]`. Beginnings of addresses that are never asked: `["/api/", "/webhooks/", "/feed/"]`.
+
+### `ASK_ABROAD`
+Default `False`. `True` also asks everybody from outside `HOME_COUNTRIES`. For a business that only serves one country.
+[Think of the law](legal.md#asking-by-country) before you do.
+
+### `HOME_COUNTRIES`
+Default `["US"]`. Two-letter codes. Run `update_address_lists` after changing it.
+
+### `PAGES_A_MINUTE`
+Default `60`. Different pages one visitor may open in a minute. A page that reloads itself doesn't count up.
+
+### `PAGES_AN_HOUR`
+Default `600`. The same for an hour.
+
+## The lists
+
+### `LISTS_FILE`
+Default `""`. Where the lists are saved. The site must be able to read it, and to write it with `AUTO_UPDATE`. Without that
+file, nobody is asked.
+
+### `AUTO_UPDATE`
+Default `False`. `True`: a running site downloads new lists by itself once they are `UPDATE_DAYS` old.
+[More](updating.md).
+
+### `UPDATE_DAYS`
+Default `7`.
+
+### `UPDATE_NAMES`
+Default `False`. `True`: the update also fetches the newest names of scrapers and hosting companies from this project's
+GitHub page. [What that means](updating.md#newer-names).
+
+### `LISTS_OFF`
+Default `[]`. Lists to leave out, by their names on [this page](lists.md).
+
+### `LISTS_ON`
+Default `[]`. Lists to add from the ones that are off. Read their terms first.
+
+### `EXTRA_LISTS`
+Default `{}`. [Lists of your own](lists.md#your-own-lists).
+
+## Keeping count
+
+### `CACHE`
+Default `"default"`. Which of `CACHES` to count in. Django's in-memory cache holds 300 entries, so if your log-in limits
+live there too, give the counters one of their own, and a flood of visitors can't push the rest out:
+
+```python
+CACHES = {
+    "default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"},
+    "scrapers": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache", "LOCATION": "scrapers",
+                 "OPTIONS": {"MAX_ENTRIES": 20000}},
+}
+SCRAPER_CHECK = {"CACHE": "scrapers", ...}
+```
+
+Each worker process counts for itself in an in-memory cache. For exact limits use Redis or Memcached.
+
+### `KEEP_DAYS`
+Default `30`. How long an address the traffic watcher caught is kept after it was last seen.

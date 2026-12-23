@@ -1,0 +1,44 @@
+# Every Monday: do all the lists still download, and are there new AI crawlers? Either opens an issue for a person.
+name: Lists
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    permissions: {contents: read, issues: write}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.14"}
+      - run: pip install -e .
+      - name: Download every list
+        run: |
+          python example/manage.py migrate -v 0
+          if python example/manage.py update_address_lists > said.txt 2>&1 && ! grep -q "skipped (" said.txt; then
+            rm said.txt
+          fi
+          [ ! -f said.txt ] || cat said.txt
+      - name: New names
+        run: python tools/robots_names.py > names.txt
+      - name: Tell somebody
+        run: |
+          tell() {        # title, label, file: one open issue of each kind, kept up to date
+            [ -s "$3" ] || return 0
+            number=$(gh issue list --state open --label "$2" --json number --jq '.[0].number // empty')
+            if [ -n "$number" ]; then gh issue edit "$number" --body-file "$3"
+            else gh issue create --title "$1" --label "$2" --body-file "$3"; fi
+          }
+          if [ -f said.txt ]; then { echo "The weekly look at the lists found something:"; echo '```'; tail -60 said.txt; echo '```'; } > lists.md; fi
+          if [ -s names.txt ]; then { echo "From [ai.robots.txt](https://github.com/ai-robots-txt/ai.robots.txt). To take them all: \`python tools/robots_names.py --write\`"; echo; cat names.txt; } > names.md; fi
+          tell "A list doesn't download any more" list-down lists.md
+          tell "New AI crawlers for robots.txt" new-names names.md

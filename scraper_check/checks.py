@@ -1,26 +1,82 @@
 """What `manage.py check` says about the settings."""
-from pathlib import Path
+import time
 
 from django.conf import settings
-from django.core.checks import Error, Warning, register
+from django.core.checks import Error, Tags, Warning, register
+from django.urls import NoReverseMatch, reverse
 
+from . import addresses, lists
 from .conf import DEFAULTS, conf
+from .providers import PROVIDERS
 
 MINE = "scraper_check.middleware.ScraperCheckMiddleware"
 BEFORE = ("django.contrib.sessions.middleware.SessionMiddleware", "django.contrib.auth.middleware.AuthenticationMiddleware")
+OLD = 30        # days
+RENAMED = {"TURNSTILE_SITE_KEY": "SITE_KEY", "TURNSTILE_SECRET_KEY": "SECRET_KEY"}
+
+
+def _settings_problems():
+    mine = getattr(settings, "SCRAPER_CHECK", {})
+    for name in mine:
+        if name not in DEFAULTS:
+            yield Error(f"SCRAPER_CHECK has no setting called {name!r}.", id="scraper_check.E001",
+                        hint=f"It is called {RENAMED[name]!r} now." if name in RENAMED else None)
+    order = list(settings.MIDDLEWARE)
+    if MINE in order:
+        for other in BEFORE:
+            if other in order and order.index(other) > order.index(MINE):
+                yield Error(f"{MINE} must come after {other}.", id="scraper_check.E002")
+    if conf.PROVIDER not in PROVIDERS:
+        yield Error(f"SCRAPER_CHECK['PROVIDER'] is one of {', '.join(PROVIDERS)}.", id="scraper_check.E003")
+    for wrong in lists.problems():
+        yield Error(f"SCRAPER_CHECK's lists: {wrong}", id="scraper_check.E004")
+    for name in ("ALLOW_IPS", "ASK_IPS", "TRUSTED_PROXIES"):
+        for text in getattr(conf, name):
+            if not any(addresses.spans([text]).values()):
+                yield Error(f"SCRAPER_CHECK[{name!r}]: {text!r} isn't an address or a network.", id="scraper_check.E005")
+    if conf.ADDRESS_HEADER and not conf.ADDRESS_HEADER.startswith("HTTP_"):
+        yield Error("SCRAPER_CHECK['ADDRESS_HEADER'] is written the way Django has it: "
+                    f"'HTTP_{conf.ADDRESS_HEADER.upper().replace('-', '_')}'.", id="scraper_check.E006")
 
 
 @register()
 def the_settings(app_configs, **kwargs):
-    found = [Error(f"SCRAPER_CHECK has no setting called {name!r}.", id="scraper_check.E001")
-             for name in getattr(settings, "SCRAPER_CHECK", {}) if name not in DEFAULTS]
-    order = list(settings.MIDDLEWARE)
-    if MINE in order:
-        found += [Error(f"{MINE} must come after {other}.", id="scraper_check.E002")
-                  for other in BEFORE if other in order and order.index(other) > order.index(MINE)]
-    if conf.ENABLED and conf.TURNSTILE_SITE_KEY and conf.TURNSTILE_SECRET_KEY and not (
-            conf.LISTS_FILE and Path(conf.LISTS_FILE).is_file()):
+    found = list(_settings_problems())
+    if not (conf.ENABLED and conf.SITE_KEY and conf.SECRET_KEY):
+        return found
+    made = addresses.built(conf.LISTS_FILE) if conf.LISTS_FILE else 0
+    if not made:
         found.append(Warning("There are no address lists yet, so nobody is asked anything.",
                              hint="Set SCRAPER_CHECK['LISTS_FILE'] and run: manage.py update_address_lists",
                              id="scraper_check.W001"))
+    elif (days := (time.time() - made) / 86400) > OLD:
+        found.append(Warning(f"The address lists are {days:.0f} days old. Addresses change hands, so people get asked for nothing.",
+                             hint="Run manage.py update_address_lists every week, or set SCRAPER_CHECK['AUTO_UPDATE'].",
+                             id="scraper_check.W002"))
+    return found
+
+
+@register(Tags.urls)
+def the_page(app_configs, **kwargs):
+    if MINE not in settings.MIDDLEWARE:
+        return []
+    try:
+        reverse("scraper_check:human")
+    except NoReverseMatch:
+        return [Error("The check has no page of its own, so nobody can be asked.",
+                      hint="In urls.py: path('', include('scraper_check.urls'))", id="scraper_check.E007")]
+    return []
+
+
+@register(deploy=True)
+def going_live(app_configs, **kwargs):
+    found = []
+    if not (conf.ENABLED and conf.SITE_KEY and conf.SECRET_KEY):
+        return found
+    backend = settings.CACHES.get(conf.CACHE, {}).get("BACKEND", "")
+    if backend.endswith("DummyCache"):
+        found.append(Warning("The cache in SCRAPER_CHECK['CACHE'] keeps nothing, so pages aren't counted.", id="scraper_check.W003"))
+    if conf.ONLY_WATCH:
+        found.append(Warning("SCRAPER_CHECK['ONLY_WATCH'] is on: it counts who would be asked, and asks nobody.",
+                             id="scraper_check.W004"))
     return found

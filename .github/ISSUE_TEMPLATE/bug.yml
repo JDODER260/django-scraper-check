@@ -1,0 +1,15 @@
+name: Something is broken
+description: An error, or it doesn't do what the documentation says.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: {label: "What happened, and what should have?"}
+    validations: {required: true}
+  - type: textarea
+    id: trace
+    attributes: {label: The error, description: "Without keys, passwords or anybody's internet address.", render: text}
+  - type: input
+    id: versions
+    attributes: {label: Versions, placeholder: "django-scraper-check 0.2.0, Django 6.1, Python 3.14"}
+    validations: {required: true}

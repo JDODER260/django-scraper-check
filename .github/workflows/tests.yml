@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
@@ -14,13 +15,42 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.12", "3.14"]
+        python: ["3.12", "3.13", "3.14"]
         django: ["5.2", "6.0", "6.1"]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
-        with:
-          python-version: ${{ matrix.python }}
-      - run: pip install "Django~=${{ matrix.django }}.0" -e .
-      - run: python -W error::DeprecationWarning manage.py test
+        with: {python-version: "${{ matrix.python }}"}
+      - run: pip install "Django~=${{ matrix.django }}.0" coverage -e .
+      - run: python -W error::DeprecationWarning -m coverage run manage.py test
+      - run: coverage report
       - run: python manage.py makemigrations --check --dry-run
+
+  look:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.14"}
+      - run: pip install -e . --group dev
+      - run: ruff check .
+      - run: python tools/translations.py --check
+      - run: python tools/lists_table.py && git diff --exit-code docs/lists.md
+      - run: mkdocs build --strict
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.14"}
+      - run: pip install build twine && python -m build && twine check --strict dist/*
+      - name: Install it in an empty place and use it
+        run: |
+          python -m venv /tmp/clean && /tmp/clean/bin/pip install -q dist/*.whl
+          mkdir /tmp/site && cp -r example/* /tmp/site && cd /tmp/site
+          sed -i 's/str(HERE), str(HERE.parent)/str(HERE)/' manage.py
+          /tmp/clean/bin/python manage.py check && /tmp/clean/bin/python manage.py migrate -v 0
+          /tmp/clean/bin/python manage.py explain_address 11.22.33.7 | grep "asked: Known scraper"
+          /tmp/clean/bin/python manage.py findstatic scraper_check/human.css scraper_check/status.css
+          /tmp/clean/bin/python -c "import scraper_check,pathlib; p=pathlib.Path(scraper_check.__file__).parent; assert (p/'locale/de/LC_MESSAGES/django.mo').exists() and (p/'data/names.json').exists()"

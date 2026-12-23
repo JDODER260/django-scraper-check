@@ -1,0 +1,23 @@
+name: A real person was asked
+description: Somebody who isn't a program got the check, perhaps over and over.
+labels: [person-asked]
+body:
+  - type: markdown
+    attributes:
+      value: "**Issues are public. Please do not post anybody's internet address**, not in pasted text either."
+  - type: textarea
+    id: why
+    attributes:
+      label: What does "manage.py explain_address" say?
+      description: Without the address itself.
+      render: text
+    validations: {required: true}
+  - type: input
+    id: network
+    attributes:
+      label: What kind of connection was it?
+      placeholder: "A home connection in Spain; a hospital's network; a phone on Example Mobile"
+    validations: {required: true}
+  - type: textarea
+    id: more
+    attributes: {label: Anything else, description: "How often, which browser, which version of the package."}

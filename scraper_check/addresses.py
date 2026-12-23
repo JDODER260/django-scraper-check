@@ -2,10 +2,10 @@
 
 The lists are one packed file of address ranges: rented servers ("cloud"), known
 scrapers and attackers ("scrapers"), VPN servers and Tor ("vpn"), every address used
-in HOME_COUNTRIES ("home"), Google's and Bing's own crawlers ("search") and Cloudflare's
-edge ("cloudflare"). `manage.py update_address_lists` downloads them and saves the file
-to LISTS_FILE; run it once to start and then every week. Every worker picks a new file
-up within ten minutes, with no restart.
+in HOME_COUNTRIES ("home"), search engines' own crawlers ("search"), Cloudflare's edge
+("cloudflare") and uptime monitors ("monitors"). `manage.py update_address_lists` downloads
+them and saves the file to LISTS_FILE; run it once to start and then every week. Every worker
+picks a new file up within ten minutes, with no restart.
 
 The lists are read the first time a visitor has to be judged, so a worker process or a
 manage.py command never carries them. IPv6 is kept as /64 networks (one home or one
@@ -13,6 +13,7 @@ server), which is all anybody needs to tell visitors apart.
 """
 import ipaddress
 import json
+import os
 import struct
 import sys
 import threading
@@ -24,7 +25,8 @@ from pathlib import Path
 
 from .conf import conf
 
-GROUPS = ("cloud", "scrapers", "vpn", "home", "search", "cloudflare")
+# The file is read by position: a new group goes at the end, and only there.
+GROUPS = ("cloud", "scrapers", "vpn", "home", "search", "cloudflare", "monitors")
 MAGIC = b"ADDRLST1"
 RECHECK = 600       # seconds between looks for a newer file
 
@@ -90,7 +92,7 @@ def save(path, groups, sources=None, built=None):
     head = json.dumps({"built": int(built or time.time()), "sources": sources or {}, "counts": counts}).encode()
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    part = path.with_suffix(".part")
+    part = path.with_suffix(f".{os.getpid()}.part")
     with part.open("wb") as f:
         f.write(MAGIC + struct.pack("<I", len(head)) + head)
         for piece in body:
@@ -151,13 +153,32 @@ def _load():
                 pass            # a bad new file: what we have is better
         if _lists is None:
             _lists = {}
+    from . import updating
+
+    updating.if_old()
     return _lists
 
 
 def ready():
     """Whether there are lists. Without them Google's crawler can't be told from somebody
     using its name, so then nobody is asked anything."""
-    return bool(_load().get("search.4", ((),))[0])
+    return has("search")
+
+
+def has(group):
+    """Whether there is anything in a group at all."""
+    lists = _load()
+    return any((lists.get(f"{group}.{version}") or ((),))[0] for version in (4, 6))
+
+
+def age():
+    """Days since the lists in use were made, or None without any."""
+    return (time.time() - _built) / 86400 if ready() else None
+
+
+def groups_of(address):
+    """The groups an address is in, for whoever wants to know why it is asked."""
+    return [group for group in GROUPS if inside(group, address)]
 
 
 def forget():
@@ -213,31 +234,63 @@ def abroad(address):
     return bool(rows and rows[0]) and not _inside(rows, address)
 
 
+_SHARED = ipaddress.ip_network("100.64.0.0/10")      # carriers' and hosting platforms' inside addresses
+
+
 def is_local(address):
     """This computer or a private network: nginx's neighbours, the deploy's own check, tests."""
-    return address.is_loopback or address.is_private or address.is_link_local or address.is_unspecified
+    return (address.is_loopback or address.is_private or address.is_link_local or address.is_unspecified
+            or (address.version == 4 and address in _SHARED))
 
 
-def visitor(request, header):
-    """The visitor's real address, or None when it can't be told for sure.
+def _without_port(text):
+    """Some load balancers write 203.0.113.9:51234 or [2001:db8::1]:51234."""
+    text = text.strip()
+    if text.startswith("["):
+        return text[1:].partition("]")[0]
+    return text.partition(":")[0] if text.count(":") == 1 else text
 
-    `header` is where this site's nginx puts the address that connected to it
-    ("HTTP_X_REAL_IP", or "HTTP_X_FORWARDED_FOR", whose last entry is the one nginx
-    added: anything before that is only what the visitor typed). It is read only when
-    the connection comes from this server itself, where nginx runs.
+
+def _ours(address):
+    return is_local(address) or among(conf.TRUSTED_PROXIES, address)
+
+
+def trace(request, header):
+    """(the visitor's real address or None, how that was found out, in words)
+
+    `header` is where this site's own proxy puts the address that connected to it
+    ("HTTP_X_REAL_IP", or "HTTP_X_FORWARDED_FOR"). It is read only when the connection comes
+    from this server, a private network or TRUSTED_PROXIES. Every proxy adds an entry on the
+    right, so it is read from there, past our own proxies, to the first address that isn't
+    ours: anything further left is only what the visitor typed.
 
     When that address is Cloudflare's, the visitor is the one Cloudflare names in
     CF-Connecting-IP; from anywhere else that header is made up and ignored. Cloudflare's
     own addresses are never judged: that would be judging everybody at once.
     """
     address = parse(request.META.get("REMOTE_ADDR"))
-    if address is None or is_local(address):
-        passed_on = parse((request.META.get(header) or "").split(",")[-1])
-        address = passed_on or address
-    if address is None or is_local(address):
-        return address
+    how = "the connection itself"
+    if address is None or _ours(address):
+        for entry in reversed((request.META.get(header) or "").split(",") if header else ()):
+            said = parse(_without_port(entry))
+            if said is None:
+                break
+            address, how = said, header
+            if not _ours(said):
+                break
+    if address is None:
+        return None, "no address at all"
+    if is_local(address):
+        return address, f"{how}: this server or a private network"
+    if among(conf.TRUSTED_PROXIES, address):
+        return None, "one of TRUSTED_PROXIES, which didn't say who it is"
     if is_cloudflare(address):
-        address = parse(request.META.get("HTTP_CF_CONNECTING_IP"))
+        address, how = parse(request.META.get("HTTP_CF_CONNECTING_IP")), "HTTP_CF_CONNECTING_IP, from Cloudflare"
         if address is None or is_local(address) or is_cloudflare(address):
-            return None
-    return address
+            return None, "from Cloudflare, which didn't say who it is"
+    return address, how
+
+
+def visitor(request, header):
+    """The visitor's real address, or None when it can't be told for sure."""
+    return trace(request, header)[0]

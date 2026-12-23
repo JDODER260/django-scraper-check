@@ -6,11 +6,15 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
-KEEP = timedelta(days=30)
+from .conf import conf
+
+
+def keep():
+    return timedelta(days=conf.KEEP_DAYS)
 
 
 def _until():
-    return timezone.now() + KEEP
+    return timezone.now() + keep()
 
 
 class WatchedAddress(models.Model):
@@ -28,7 +32,7 @@ class WatchedAddress(models.Model):
     first_seen = models.DateTimeField(default=timezone.now)
     last_seen = models.DateTimeField(default=timezone.now)
     until = models.DateTimeField(default=_until, db_index=True,
-                                 help_text="Asked until then: 30 days after it was last seen. Cleared by itself.")
+                                 help_text="Asked until then. Cleared by itself.")
     let_in = models.BooleanField(default=False, help_text="Never ask this address, whatever the lists say.")
 
     class Meta:
@@ -43,7 +47,7 @@ class WatchedAddress(models.Model):
         try:
             net = ipaddress.ip_network(self.network.strip(), strict=False)
         except ValueError:
-            raise ValidationError({"network": "Not an address."})
+            raise ValidationError({"network": "Not an address."}) from None
         whole = 24 if net.version == 4 else 64
         if net.version == 4 and net.prefixlen not in (24, 32):
             raise ValidationError({"network": "One address, or a network ending in .0/24."})
@@ -55,8 +59,8 @@ class WatchedAddress(models.Model):
 
 
 class CheckDay(models.Model):
-    """How many "Are you human?" pages were shown in a day and why, and how many were passed.
-    Only numbers: no address, no visitor."""
+    """How many "Are you human?" pages were shown in a day and why, how many were passed ("passed"),
+    and why those were shown ("ok-..."). Only numbers: no address, no visitor."""
 
     day = models.DateField(db_index=True)
     what = models.CharField(max_length=10, help_text="Why it was shown, or \"passed\".")

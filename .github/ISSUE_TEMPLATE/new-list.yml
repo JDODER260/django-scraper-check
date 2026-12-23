@@ -1,0 +1,16 @@
+name: A new list
+description: A list of addresses the package should know.
+labels: [list]
+body:
+  - type: input
+    id: url
+    attributes: {label: Where is it?}
+    validations: {required: true}
+  - type: input
+    id: terms
+    attributes: {label: Where does it say who may use it?, description: "Without that it can't be on by default."}
+    validations: {required: true}
+  - type: textarea
+    id: why
+    attributes: {label: "What is on it, how often is it updated, and what does it catch that the others don't?"}
+    validations: {required: true}

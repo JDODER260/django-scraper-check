@@ -1,0 +1,40 @@
+# Publish a release on GitHub (a tag like v0.2.0), and it goes to PyPI. No password or token:
+# PyPI trusts exactly this file in this repository. See docs/contributing.md.
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/tests.yml
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: "3.14"}
+      - name: The tag must be the version
+        env: {TAG: "${{ github.event.release.tag_name }}"}
+        run: grep -qx "__version__ = \"${TAG#v}\"" scraper_check/__init__.py || { echo "::error::the tag $TAG is not the version in scraper_check/__init__.py"; exit 1; }
+      - run: pip install build twine && python -m build && twine check --strict dist/*
+      - uses: actions/upload-artifact@v7
+        with: {name: dist, path: dist/}
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/django-scraper-check/
+    permissions: {id-token: write}
+    steps:
+      - uses: actions/download-artifact@v8
+        with: {name: dist, path: dist/}
+      - uses: pypa/gh-action-pypi-publish@release/v1

@@ -1,0 +1,43 @@
+# django-scraper-check, under the project's MIT licence.
+msgid ""
+msgstr ""
+"Language: de\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: scraper_check/templates/scraper_check/human.html
+msgid "Are you human?"
+msgstr "Sind Sie ein Mensch?"
+
+#: scraper_check/templates/scraper_check/human.html
+msgid ""
+"Programs copy this site all day. Do this quick check, then carry on to "
+"your page. We only ask once in a while."
+msgstr ""
+"Programme kopieren diese Website den ganzen Tag. Machen Sie diese kurze "
+"Prüfung, dann geht es weiter zu Ihrer Seite. Wir fragen nur ab und zu."
+
+#: scraper_check/templates/scraper_check/human.html
+msgid "Continue"
+msgstr "Weiter"
+
+#: scraper_check/templates/scraper_check/human.html
+msgid "Turn on JavaScript to do the check."
+msgstr "Schalten Sie JavaScript ein, um die Prüfung zu machen."
+
+#: scraper_check/templates/scraper_check/human.html
+msgid "Seeing this over and over? Cookies need to be on for this site."
+msgstr ""
+"Sehen Sie das immer wieder? Für diese Website müssen Cookies "
+"eingeschaltet sein."
+
+#: scraper_check/views.py
+msgid ""
+"The check didn't finish. Wait for the green tick, then press the button "
+"again."
+msgstr ""
+"Die Prüfung wurde nicht fertig. Warten Sie auf das grüne Häkchen und "
+"drücken Sie dann noch einmal auf den Knopf."
+

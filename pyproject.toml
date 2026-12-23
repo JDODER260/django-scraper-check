@@ -4,27 +4,80 @@ build-backend = "hatchling.build"
 
 [project]
 name = "django-scraper-check"
-description = "An \"Are you human?\" page for the visitors who look like scrapers. Never a block."
+description = "An \"Are you human?\" page for the visitors who look like scrapers and AI crawlers. Never a block."
 readme = "README.md"
 license = "MIT"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+authors = [{ name = "JDODER260" }]
 requires-python = ">=3.12"
 dependencies = ["Django>=5.2"]
 dynamic = ["version"]
-keywords = ["django", "scraper", "bot", "turnstile", "middleware"]
+keywords = ["django", "scraper", "bot", "ai crawler", "turnstile", "hcaptcha", "middleware", "robots.txt", "captcha"]
 classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Web Environment",
     "Framework :: Django",
     "Framework :: Django :: 5.2",
     "Framework :: Django :: 6.0",
     "Framework :: Django :: 6.1",
+    "Intended Audience :: Developers",
+    "Intended Audience :: System Administrators",
+    "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Internet :: WWW/HTTP",
+    "Topic :: Security",
 ]
 
 [project.urls]
-Homepage = "https://github.com/JDODER260/django-scraper-check"
+Documentation = "https://jdoder260.github.io/django-scraper-check/"
+Source = "https://github.com/JDODER260/django-scraper-check"
+Issues = "https://github.com/JDODER260/django-scraper-check/issues"
+Changelog = "https://jdoder260.github.io/django-scraper-check/changelog/"
+
+[dependency-groups]
+dev = ["babel", "coverage", "ruff", { include-group = "docs" }]
+docs = ["mkdocs-material>=9.7,<10"]
 
 [tool.hatch.version]
 path = "scraper_check/__init__.py"
 
+# Exactly what goes out, named one by one: a stray log or .env in the folder can never be published.
 [tool.hatch.build.targets.wheel]
-packages = ["scraper_check"]
+only-include = ["scraper_check"]
+exclude = ["*.log", "*.bin", "*.sqlite3", ".env*"]
+
+[tool.hatch.build.targets.sdist]
+only-include = [
+    "scraper_check", "tests", "docs", "tools", "manage.py", "mkdocs.yml",
+    "README.md", "CHANGELOG.md", "CONTRIBUTING.md", "LICENSE", "SECURITY.md", "THIRD_PARTY_NOTICES.md",
+]
+exclude = ["*.log", "*.bin", "*.sqlite3", ".env*"]
+
+[tool.ruff]
+line-length = 150
+target-version = "py312"
+extend-exclude = ["migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "S", "UP", "DJ", "C4", "PIE", "RET", "SIM"]
+ignore = ["B905", "RET505", "SIM105", "SIM108"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]
+"example/*" = ["S", "E402"]
+"tools/*" = ["S"]
+"scraper_check/testing.py" = ["S106"]
+
+[tool.coverage.run]
+source = ["scraper_check"]
+branch = true
+omit = ["*/migrations/*"]
+
+[tool.coverage.report]
+fail_under = 95
+show_missing = true
+skip_covered = true

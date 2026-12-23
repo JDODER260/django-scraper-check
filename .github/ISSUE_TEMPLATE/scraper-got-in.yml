@@ -1,0 +1,18 @@
+name: A scraper got through
+description: A program copied pages and wasn't asked.
+labels: [scraper-got-in]
+body:
+  - type: markdown
+    attributes:
+      value: "**Issues are public. Please do not post anybody's internet address**, not in pasted text either."
+  - type: input
+    id: agent
+    attributes: {label: The name it gave, description: "Its User-Agent, whole.", placeholder: "Mozilla/5.0 (compatible; ExampleBot/1.0)"}
+    validations: {required: true}
+  - type: textarea
+    id: how
+    attributes: {label: How did it behave?, description: "How many pages, how fast, cookies or not, one address or many, whose network (its name, not the address)."}
+    validations: {required: true}
+  - type: input
+    id: who
+    attributes: {label: "Its own page, if it has one", placeholder: "https://example.com/bot"}

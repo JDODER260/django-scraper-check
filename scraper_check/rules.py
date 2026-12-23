@@ -8,15 +8,18 @@ traffic watcher caught (watch.py), a program borrowing a browser's name without 
 that browser always sends, and anybody opening too many pages at once.
 
 Never asked: anything that isn't somebody opening a page (forms, files, EXEMPT_PATHS), this
-server itself, Google's and Bing's own crawlers, uptime monitors, people
-signed in, and whoever passed the check already.
+server itself, search engines' own crawlers and uptime monitors (by address), people signed in,
+and whoever passed the check already.
 """
 import hashlib
 import logging
 import re
 import time
 
-from . import addresses, passes, site, watch
+from django.conf import settings
+from django.http.request import split_domain_port
+
+from . import addresses, names, passes, signals, site, watch
 from .conf import conf
 from .models import WatchedAddress
 
@@ -28,11 +31,6 @@ WHY = {
     "watcher": "Found by the traffic watcher", "browser": "Not a real browser",
 }
 
-# Scrapers that say who they are. Google and Bing are let through by address before this.
-SCRAPER_NAMES = re.compile(
-    r"geedo|gptbot|chatgpt-user|oai-searchbot|claudebot|claude-web|anthropic-ai|ccbot|bytespider|perplexity|amazonbot|"
-    r"meta-externala|meta-externalf|diffbot|imagesift|omgili|cohere-|timpibot|youbot|ai2bot|petalbot|scrapy|dataforseo|"
-    r"img2dataset|semrush|ahrefs|mj12bot|dotbot|blexbot|serpstat|barkrowler|zoominfo|headlesschrome", re.I)
 MONITORS = re.compile(r"uptimerobot|statuscake|pingdom|site24x7", re.I)
 PROGRAMS = re.compile(r"^(curl|wget|python|aiohttp|httpx|go-http-client|axios|node-fetch|undici|java/|libwww|guzzle)", re.I)
 # Bots that say so: link previews, other search engines. Their headers prove nothing.
@@ -40,25 +38,17 @@ HONEST = re.compile(r"bot|crawl|spider|slurp|preview|externalhit|whatsapp|telegr
 # These send Sec-Fetch-Mode with every page over https; a program that only borrows their name doesn't.
 SENDS_FETCH_MODE = re.compile(r"\b(?:Chrome|Firefox)/(\d+)")
 
-#: The AI crawlers robots.txt turns away by name.
-AI_CRAWLERS = (
-    "GPTBot", "ChatGPT-User", "OAI-SearchBot", "ClaudeBot", "Claude-Web", "anthropic-ai", "CCBot", "Bytespider",
-    "PerplexityBot", "Perplexity-User", "Amazonbot", "Applebot-Extended", "Google-Extended", "Meta-ExternalAgent",
-    "Meta-ExternalFetcher", "FacebookBot", "Diffbot", "ImagesiftBot", "Omgilibot", "cohere-ai", "Timpibot", "YouBot",
-    "AI2Bot", "PetalBot", "DataForSeoBot", "img2dataset", "Geedo",
-)
-
 
 def robots_lines(allow=()):
     """robots.txt's part for the AI crawlers. `allow` stays open to them."""
-    return ["# AI crawlers and price scrapers: please stay out.",
-            *[f"User-agent: {name}" for name in AI_CRAWLERS],
+    return ["# AI crawlers: please stay out.",
+            *[f"User-agent: {name}" for name in names.current()["robots"]],
             *[f"Allow: {path}" for path in allow], "Disallow: /"]
 
 
 def is_on():
     """Switched on, and the check itself can work: it has its keys and its lists."""
-    return bool(conf.ENABLED and conf.TURNSTILE_SITE_KEY and conf.TURNSTILE_SECRET_KEY and addresses.ready())
+    return bool(conf.ENABLED and conf.SITE_KEY and conf.SECRET_KEY and addresses.ready())
 
 
 def _too_many(who, request):
@@ -86,14 +76,9 @@ def not_a_browser(request):
         version is not None and int(version[1]) >= 90 and "HTTP_SEC_FETCH_MODE" not in request.META)
 
 
-def _reason(request, address):
-    agent = request.META.get("HTTP_USER_AGENT", "")
-    if watch.HIDDEN.search(request.path):
-        watch.catch(address, WatchedAddress.Reason.HIDDEN, request.path)
-        return "watcher"
-    if _too_many(address, request):
-        return "pages"
-    if SCRAPER_NAMES.search(agent):
+def on_a_list(address, agent):
+    """What the names, the lists and the traffic watcher have on somebody, before looking at what they do."""
+    if names.is_scraper(agent):
         return "name"
     if addresses.among(conf.ASK_IPS, address):
         return "scraper"
@@ -102,9 +87,21 @@ def _reason(request, address):
             return why
     if conf.ASK_ABROAD and addresses.abroad(address):
         return "abroad"
-    if watch.verdict(address) == "watched":
-        watch.seen_again(address)
+    return "watcher" if watch.verdict(address) == "watched" else None
+
+
+def _reason(request, address):
+    agent = request.META.get("HTTP_USER_AGENT", "")
+    if watch.HIDDEN.search(request.path):
+        watch.catch(address, WatchedAddress.Reason.HIDDEN, request.path)
         return "watcher"
+    if _too_many(address, request):
+        return "pages"
+    reason = on_a_list(address, agent)
+    if reason:
+        if reason == "watcher":
+            watch.seen_again(address)
+        return reason
     if request.is_secure() and not_a_browser(request):      # browsers send those headers over https only
         return "browser"
     if conf.VISITOR_COOKIE and not HONEST.search(agent) and watch.never_keeps_cookies(
@@ -126,32 +123,69 @@ def never_asked(request):
     """Whether this is something no check may ever stop. For a site that has a check of its own
     for everybody, and wants to know who must be left out of that."""
     try:
-        return _left_alone(request) is True
+        return _left_alone(request)[0] is not None
     except Exception:       # noqa: BLE001
         log.exception("scraper check failed")
         return False
 
 
+_told = set()       # what was logged already: once a process is enough
+
+
+def _warn_once(what, text):
+    if what not in _told:
+        _told.add(what)
+        log.warning(text)
+
+
+def _hidden_visitors(request):
+    """Every visitor looks like this server: say so, because then nobody is ever asked."""
+    host = split_domain_port(request.META.get("HTTP_HOST", ""))[0]
+    if not settings.DEBUG and host not in ("", "localhost", "127.0.0.1", "[::1]", "testserver") and not conf.ADDRESS_HEADER and (
+            "HTTP_X_FORWARDED_FOR" in request.META or "HTTP_X_REAL_IP" in request.META):
+        _warn_once("header", "scraper check: visitors come through a proxy, but SCRAPER_CHECK['ADDRESS_HEADER'] isn't set, "
+                             "so nobody is asked anything")
+
+
+def _is_monitor(agent, address):
+    """By address. By name only while the lists don't have the monitors' addresses."""
+    if addresses.inside("monitors", address):
+        return True
+    return bool(MONITORS.search(agent)) and not addresses.has("monitors")
+
+
 def _left_alone(request):
-    """True for what is never asked, else the visitor's address."""
-    if request.method not in ("GET", "HEAD") or site.skipped(request.path):
-        return True
-    if MONITORS.search(request.META.get("HTTP_USER_AGENT", "")):
-        return True
+    """Why this is never asked, in words, or None. And the visitor's address, if it was looked at."""
+    if request.method not in ("GET", "HEAD"):
+        return "not a GET for a page", None
+    if site.skipped(request.path):
+        return "not a page (EXEMPT_PATHS, static files, robots.txt...)", None
+    agent = request.META.get("HTTP_USER_AGENT", "")
+    if names.among(conf.ALLOW_NAMES, agent):
+        return "its name is in ALLOW_NAMES", None
     address = addresses.visitor(request, conf.ADDRESS_HEADER)
-    if address is None or addresses.is_local(address) or addresses.inside("search", address):
-        return True
+    if address is None:
+        return "its address can't be told", None
+    if addresses.is_local(address):
+        _hidden_visitors(request)
+        return "this server or a private network", address
+    if addresses.inside("search", address):
+        return "a search engine's own crawler", address
+    if _is_monitor(agent, address):
+        return "an uptime monitor", address
     if addresses.among(conf.ALLOW_IPS, address):
-        return True
-    return True if watch.verdict(address) == "let in" else address
+        return "in ALLOW_IPS", address
+    if watch.verdict(address) == "let in":
+        return "let in by hand (watched addresses)", address
+    return None, address
 
 
 def _why(request):
     """Cheap things first, the sign-in last."""
     if not is_on():
         return None
-    address = _left_alone(request)
-    if address is True:
+    never, address = _left_alone(request)
+    if never:
         return None
     passed = passes.passed(request)     # what tells this pass from others, or "" without one
     if passed:
@@ -166,10 +200,13 @@ def _why(request):
     return reason
 
 
-def gave_pass(request):
+def gave_pass(request, why=""):
     """Somebody just passed the check: their address is a person's. Call it yourself only if you
-    show a check of your own."""
+    show a check of your own. `why` they were asked tells which rule stops real people."""
     watch.tally("passed")
+    if why in WHY:
+        watch.tally(f"ok-{why}")
     address = addresses.visitor(request, conf.ADDRESS_HEADER)
     if address is not None and not addresses.is_local(address):
         watch.is_a_person(address)
+    signals.passed.send(sender=None, request=request, reason=why)

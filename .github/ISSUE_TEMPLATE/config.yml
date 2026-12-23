@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Something's wrong and I don't know what
+    url: https://jdoder260.github.io/django-scraper-check/troubleshooting/
+    about: The usual causes, and how to find yours.
+  - name: A security problem
+    url: https://github.com/JDODER260/django-scraper-check/security/advisories/new
+    about: Private. Please don't open an issue for it.

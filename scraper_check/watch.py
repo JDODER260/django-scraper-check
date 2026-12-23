@@ -4,7 +4,7 @@
 * Never keeps a cookie: MANY page loads in a day, none of them (or hardly any) bringing back
   the cookie the site gave out. Counted in the cache, so there is no visit log to keep or clean.
 
-What it finds is a WatchedAddress: the check page for 30 days after it was last seen, never a
+What it finds is a WatchedAddress: the check page for KEEP_DAYS after it was last seen, never a
 block. Nobody is watched where somebody signed in or passed the check lately, and an address
 marked "let in" is never asked. Old finds are cleared by themselves.
 """
@@ -19,10 +19,9 @@ from django.db import DatabaseError, models
 from django.utils import timezone
 
 from .conf import conf
-from .models import KEEP, CheckDay, WatchedAddress
+from .models import CheckDay, WatchedAddress, keep
 
 log = logging.getLogger(__name__)
-
 
 
 class _Cache:
@@ -106,7 +105,7 @@ def is_a_person(address):
     """Somebody signed in or passed the check here: never watched, and not any more."""
     global _read
     try:
-        cache.set(_person_key(address), 1, int(KEEP.total_seconds()))
+        cache.set(_person_key(address), 1, int(keep().total_seconds()))
         if name(address) in _watched:
             WatchedAddress.objects.filter(network=name(address), let_in=False).exclude(
                 reason=WatchedAddress.Reason.BY_HAND).delete()
@@ -124,23 +123,23 @@ def catch(address, reason, detail=""):
         row, new = WatchedAddress.objects.get_or_create(
             network=network, defaults={"reason": reason, "detail": detail[:200]})
         if not new:
-            WatchedAddress.objects.filter(pk=row.pk).update(last_seen=now, until=now + KEEP)
+            WatchedAddress.objects.filter(pk=row.pk).update(last_seen=now, until=now + keep())
     except DatabaseError:
         log.warning("address not kept", exc_info=True)
         return False
-    _watched[network] = (row.let_in, now + KEEP, now)
+    _watched[network] = (row.let_in, now + keep(), now)
     return not row.let_in
 
 
 def seen_again(address):
-    """A watched address came back: its 30 days start again (written down once a day at most)."""
+    """A watched address came back: its KEEP_DAYS start again (written down once a day at most)."""
     now = timezone.now()
     for network in _names(address):
         row = _watched.get(network)
         if row and (now - row[2]).total_seconds() > DAY:
-            _watched[network] = (row[0], now + KEEP, now)
+            _watched[network] = (row[0], now + keep(), now)
             try:
-                WatchedAddress.objects.filter(network=network).update(last_seen=now, until=now + KEEP)
+                WatchedAddress.objects.filter(network=network).update(last_seen=now, until=now + keep())
             except DatabaseError:
                 log.warning("watched address not updated", exc_info=True)
 
