@@ -64,6 +64,17 @@ class UpdateTests(UpdateCase):
         for address in ("6.0.0.9", "7.0.0.9"):
             self.assertEqual(addresses.groups_of(addresses.parse(address)), ["home"] if address[0] == "7" else [], address)
 
+    def test_companies_with_host_in_their_name(self):
+        hosting = names.company("hosting")
+        for owner in ("HOSTKEY-USA - HOSTKEY", "KVCNET-2009 - KVCHOSTING.COM LLC", "DIMENOC - HostDime.com, Inc.",
+                      "PebbleHost PebbleHost Ltd", "TZULO - tzulo, inc.", "HURRICANE - Hurricane Electric LLC"):
+            self.assertTrue(hosting(owner), owner)
+        for owner in ("COMCAST-7922 - Comcast Cable Communications, LLC", "ATT-INTERNET4 - AT&T Enterprises, LLC",
+                      "T-MOBILE-AS21928 - T-Mobile USA, Inc.", "TWC-11427-TEXAS - Charter Communications Inc",
+                      "SPACEX-STARLINK - Space Exploration Technologies Corporation", "AFRIHOST SP (PTY) LTD",
+                      "AKAMAI-ASN1 Akamai International B.V.", "FIBERHOST-ASN FIBERHOST S.A.", "CLOUDFLARENET - Cloudflare, Inc."):
+            self.assertFalse(hosting(owner), owner)
+
     def test_another_country_is_home(self):
         with self.switch(HOME_COUNTRIES=["ie"]):
             self.run_it(lambda url: "855769088,855834623,IE\n1,2,US\n" if "user-country-ipv4" in url else self.answer(url))
@@ -243,5 +254,5 @@ class DocsTests(SimpleTestCase):
     def test_every_system_check(self):
         import scraper_check.checks as checks
 
-        ids = set(re.findall(r"scraper_check\.([EW]\d+)", Path(checks.__file__).read_text(encoding="utf-8")))
-        self.assertEqual(ids, set(re.findall(r"^\| `scraper_check\.([EW]\d+)`", self.text("troubleshooting.md"), re.M)))
+        ids = set(re.findall(r"scraper_check\.([EWI]\d+)", Path(checks.__file__).read_text(encoding="utf-8")))
+        self.assertEqual(ids, set(re.findall(r"^\| `scraper_check\.([EWI]\d+)`", self.text("troubleshooting.md"), re.M)))

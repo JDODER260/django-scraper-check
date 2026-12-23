@@ -7,7 +7,12 @@ The first release on PyPI.
 **Lists that anybody may use.** Everything on by default is now public domain, MIT, or published by the company it is about.
 X4BNet, FireHOL and Stop Forum Spam are gone from the defaults, because their terms are missing or don't allow every use.
 Hosting and VPN companies are now picked out of the public-domain routing table by name, and countries come from a table
-that is still being updated.
+that is still being updated. They know about 2,700 networks of hosting companies, and
+ask fewer people at home than the lists they replace.
+
+**It learns from your own visits**, with `LEARN` (off by default, recommended with PostgreSQL, MySQL and Oracle): scrapers
+that use hundreds of home connections, one page from each, and programs that never behave like a browser. It can start from
+your web server's log: `manage.py learn_from_visits --log`. Run `migrate`.
 
 **New**
 

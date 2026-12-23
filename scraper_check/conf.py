@@ -48,6 +48,14 @@ DEFAULTS = {
     "PASS_HOURS": 12,
     # Days an address the traffic watcher caught is kept after it was last seen.
     "KEEP_DAYS": 30,
+    # True = also learn from the site's own visits: finds scrapers that no list knows, such as ones on
+    # many borrowed home connections. Meant for PostgreSQL, MySQL or Oracle rather than SQLite.
+    "LEARN": False,
+    # Days of visits to learn from.
+    "LEARN_DAYS": 7,
+    # Beginnings of the addresses that show one thing, like "/shop/item/". Empty = every address with a
+    # changing part in urls.py, except the ones that look like private links.
+    "LEARN_PATHS": [],
     # Which of settings.CACHES to count in. One of its own is best.
     "CACHE": "default",
     # Called with the request: True for people who are never asked.

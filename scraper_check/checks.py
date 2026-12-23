@@ -2,10 +2,10 @@
 import time
 
 from django.conf import settings
-from django.core.checks import Error, Tags, Warning, register
+from django.core.checks import Error, Info, Tags, Warning, register
 from django.urls import NoReverseMatch, reverse
 
-from . import addresses, lists
+from . import addresses, learning, lists
 from .conf import DEFAULTS, conf
 from .providers import PROVIDERS
 
@@ -53,7 +53,19 @@ def the_settings(app_configs, **kwargs):
         found.append(Warning(f"The address lists are {days:.0f} days old. Addresses change hands, so people get asked for nothing.",
                              hint="Run manage.py update_address_lists every week, or set SCRAPER_CHECK['AUTO_UPDATE'].",
                              id="scraper_check.W002"))
-    return found
+    return [*found, *_learning()]
+
+
+def _learning():
+    if learning.database() == "sqlite":
+        if conf.LEARN:
+            yield Warning("SCRAPER_CHECK['LEARN'] is on with SQLite, which takes one write at a time.",
+                          hint="Fine for a small site. For a busy one, move to PostgreSQL or turn LEARN off.",
+                          id="scraper_check.W005")
+    elif "LEARN" not in settings.SCRAPER_CHECK:
+        yield Info("Your database can carry SCRAPER_CHECK['LEARN'], so turning it on is recommended.",
+                   hint="It finds scrapers that no list knows, from your own visits. Set it to True, or to False to not hear this again.",
+                   id="scraper_check.I001")
 
 
 @register(Tags.urls)

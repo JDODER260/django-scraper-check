@@ -2,7 +2,7 @@ import logging
 
 from asgiref.sync import iscoroutinefunction, markcoroutinefunction, sync_to_async
 
-from . import rules, signals, watch
+from . import learning, rules, signals, watch
 from .conf import conf
 from .views import page
 
@@ -43,8 +43,13 @@ class ScraperCheckMiddleware:
     def __call__(self, request):
         if self.is_async:
             return self.later(request)
-        return answer(request) or self.get_response(request)
+        response = answer(request) or self.get_response(request)
+        learning.visit(request, response)
+        return response
 
     async def later(self, request):
         # The rules use the cache, the session and now and then the database.
-        return await sync_to_async(answer, thread_sensitive=True)(request) or await self.get_response(request)
+        response = await sync_to_async(answer, thread_sensitive=True)(request) or await self.get_response(request)
+        if conf.LEARN:
+            await sync_to_async(learning.visit, thread_sensitive=True)(request, response)
+        return response

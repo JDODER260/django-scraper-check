@@ -58,9 +58,10 @@ class ScraperCheckMixin:
 
     @staticmethod
     def forget():
-        from . import watch  # here, so that settings can use the samples above
+        from . import learning, watch  # here, so that settings can use the samples above
 
         addresses.forget()
         names.forget()
         watch.forget()
+        learning.forget()
         watch.cache.clear()

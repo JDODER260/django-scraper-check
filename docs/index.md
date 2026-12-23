@@ -23,6 +23,11 @@ pip install django-scraper-check
 | **It says nothing to anybody** | The lists are looked up on your own server. No visitor's address is sent anywhere to do it. |
 | **The lists are free to use** | Everything that is on by default is public domain, MIT, or published by the company it is about. [See them all](lists.md). |
 
+## It learns
+
+The lists know the scrapers the world has seen. With [`LEARN`](learning.md) your site also finds the ones that only it sees,
+from its own visits. Recommended if your database is PostgreSQL, MySQL or Oracle.
+
 ## What it can't do
 
 A scraper that runs a real browser on a home connection and reads slowly looks like a person, and gets in. This makes

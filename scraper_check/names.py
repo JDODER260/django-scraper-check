@@ -52,6 +52,9 @@ INNOCENT = (
     "Mozilla/5.0+(compatible; UptimeRobot/2.0; http://www.uptimerobot.com/)",
     "Pingdom.com_bot_version_1.4_(http://www.pingdom.com/)",
 )
+#: Hundreds of small companies: HostDime, Hostkey, PebbleHost, KVCHosting, vexxhost. Home internet companies
+#: that are named like that (Afrihost) are under "not_hosting".
+HOST_IN_IT = re.compile(r"(?<![a-z0-9])(?:host[a-z0-9]*|[a-z0-9]+hosts?|[a-z0-9]*hosting[a-z0-9]*)(?![a-z0-9])", re.I)
 _NO_COMPANIES = ("comcast", "verizon", "t-mobile", "charter", "vodafone", "orange", "telekom", "at&t")
 
 
@@ -140,10 +143,11 @@ def company(kind):
 
     found = current()
     yes, no = words(found[kind]), words(found["not_hosting"])
+    also = HOST_IN_IT if kind == "hosting" else None
 
     @cache
     def matches(owner):
         plain = re.sub(r"[-_,]", " ", owner)
-        return bool(yes.search(plain)) and not no.search(plain)
+        return bool(yes.search(plain) or (also and also.search(plain))) and not no.search(plain)
 
     return matches

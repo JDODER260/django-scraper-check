@@ -48,3 +48,5 @@ It isn't: the check is sent with `no-store` and status 403. But a cache that ign
 | `scraper_check.W002` | lists over 30 days old |
 | `scraper_check.W003` | a cache that keeps nothing (with `--deploy`) |
 | `scraper_check.W004` | `ONLY_WATCH` is still on (with `--deploy`) |
+| `scraper_check.W005` | `LEARN` is on with SQLite: fine for a small site only |
+| `scraper_check.I001` | your database can carry [`LEARN`](learning.md), so it's recommended. Set it to `True` or `False` and this goes away |

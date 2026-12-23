@@ -24,6 +24,8 @@ In many places an internet address counts as personal data. This is all there is
 | Counters of pages opened, by address | your cache | up to a day |
 | "Somebody signed in or passed here", by address | your cache | `KEEP_DAYS` |
 | Watched addresses, with the page they asked for | your database | `KEEP_DAYS` after last seen |
+| With [`LEARN`](learning.md): visits that say something, with the address and the pattern of the page in `urls.py`, never the page's own address or the browser | your database | `LEARN_DAYS` |
+| With `LEARN`: "somebody signed in here" or "passed here", by address, not who | your database | 90 days |
 | That somebody passed | their own session | `PASS_HOURS`, then ignored |
 | Daily numbers, without addresses | your database | a year |
 
@@ -43,7 +45,8 @@ Change them to fit:
 > automated programs. The comparison happens on our own server. If yours is on one, or if it opens a great many pages, we show a
 > short check before the page. The check is provided by Cloudflare (Turnstile), which then receives your internet address and
 > information about your browser; see Cloudflare's privacy policy. We keep addresses that behave like automated programs for
-> 30 days. We do this to protect the site, which is our legitimate interest. Nobody is refused because of it. If the check
+> 30 days. *(With `LEARN`:)* To recognise them we keep a short record of visits for 7 days, and for 90 days that somebody
+> signed in or passed the check from an address, without saying who. We do this to protect the site, which is our legitimate interest. Nobody is refused because of it. If the check
 > doesn't work for you, contact us and we'll help you another way.
 
 Turnstile and the others have terms of their own, which you agree to when you make the keys. If you make an *invisible*

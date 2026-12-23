@@ -19,6 +19,7 @@ stops real people. If that is "Rented server", your customers may sit behind a c
 ```
 python manage.py explain_address 203.0.113.9 --name "curl/8.5"
 python manage.py scraper_report
+python manage.py learn_from_visits --dry-run      # what LEARN would find now
 ```
 
 `scraper_report` prints the numbers and sends nothing. They hold no address, no page and no name of your site, so if you

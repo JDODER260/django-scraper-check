@@ -168,16 +168,22 @@ def _left_alone(request):
         return "its address can't be told", None
     if addresses.is_local(address):
         _hidden_visitors(request)
-        return "this server or a private network", address
+    return let_through(address, agent), address
+
+
+def let_through(address, agent):
+    """Why nobody at this address is ever asked, in words, or None."""
+    if addresses.is_local(address):
+        return "this server or a private network"
     if addresses.inside("search", address):
-        return "a search engine's own crawler", address
+        return "a search engine's own crawler"
     if _is_monitor(agent, address):
-        return "an uptime monitor", address
+        return "an uptime monitor"
     if addresses.among(conf.ALLOW_IPS, address):
-        return "in ALLOW_IPS", address
+        return "in ALLOW_IPS"
     if watch.verdict(address) == "let in":
-        return "let in by hand (watched addresses)", address
-    return None, address
+        return "let in by hand (watched addresses)"
+    return None
 
 
 def _why(request):
@@ -188,6 +194,7 @@ def _why(request):
     if never:
         return None
     passed = passes.passed(request)     # what tells this pass from others, or "" without one
+    request.scraper_check_visitor = (address, "passed" if passed else None)     # for learning.py
     if passed:
         # Counted by the pass, not the address: a school behind one address shares no limit,
         # and passing again starts a new count.
@@ -195,8 +202,9 @@ def _why(request):
         return "pages" if over and not site.signed_in(request) else None
     reason = _reason(request, address)
     if reason and site.signed_in(request):
-        watch.is_a_person(address)
+        watch.is_a_person(address, signed_in=True)
         return None
+    request.scraper_check_visitor = (address, reason)
     return reason
 
 

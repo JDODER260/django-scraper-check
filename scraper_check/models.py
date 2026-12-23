@@ -1,4 +1,5 @@
-"""Addresses the traffic watcher caught or the owner let in, and how many checks were shown a day."""
+"""Addresses the traffic watcher caught or the owner let in, how many checks were shown a day, and
+(with LEARN) a few days of visits to learn from."""
 import ipaddress
 from datetime import timedelta
 
@@ -23,6 +24,8 @@ class WatchedAddress(models.Model):
     class Reason(models.TextChoices):
         HIDDEN = "hidden", "Looked for hidden files"
         NO_COOKIE = "nocookie", "Many visits, never keeps the cookie"
+        NEIGHBOURS = "network", "Neighbouring addresses, each opening one item"
+        MANY_PAGES = "many", "Many pages, never like a browser"
         BY_HAND = "hand", "Added by hand"
 
     network = models.CharField(max_length=43, unique=True,
@@ -74,3 +77,45 @@ class CheckDay(models.Model):
 
     def __str__(self):
         return f"{self.day} {self.what}: {self.times}"
+
+
+class Visit(models.Model):
+    """One visit worth learning from (learning.py, only with LEARN). It holds no page's address, no
+    browser and no name: the page is its pattern in urls.py and a fingerprint."""
+
+    class Kind(models.IntegerChoices):
+        ITEM = 1, "From nowhere to one item"
+        PAGE = 2, "From nowhere to another page"
+        BROWSING = 3, "Goes round the site"
+        PASSED = 4, "Passed the check"
+        SIGNED_IN = 5, "Signed in"
+
+    at = models.DateTimeField()
+    address = models.CharField(max_length=43)
+    network = models.CharField(max_length=43, help_text="The 256 addresses it is one of.")
+    kind = models.PositiveSmallIntegerField(choices=Kind.choices)
+    page = models.CharField(max_length=16, blank=True, help_text="A fingerprint: tells pages apart, can't be turned back.")
+    route = models.CharField(max_length=200, blank=True, help_text="Its pattern in urls.py.")
+
+    class Meta:
+        indexes = [models.Index(fields=["kind", "at"], name="scraper_check_visit_when"),
+                   models.Index(fields=["network", "kind"], name="scraper_check_visit_where")]
+        verbose_name = "visit to learn from"
+        verbose_name_plural = "visits to learn from"
+
+    def __str__(self):
+        return f"{self.address} {self.at:%Y-%m-%d %H:%M}"
+
+
+class LastLook(models.Model):
+    """When the visits were last looked through: one row, so the site's workers take turns."""
+
+    looked_at = models.DateTimeField()
+    wide_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "last look through the visits"
+        verbose_name_plural = "last look through the visits"
+
+    def __str__(self):
+        return f"{self.looked_at:%Y-%m-%d %H:%M}"

@@ -107,6 +107,22 @@ Default `[]`. Lists to add from the ones that are off. Read their terms first.
 ### `EXTRA_LISTS`
 Default `{}`. [Lists of your own](lists.md#your-own-lists).
 
+## Learning from visits
+
+[What it does](learning.md).
+
+### `LEARN`
+Default `False`. `True`: also find scrapers in the site's own visits. Recommended with PostgreSQL, MySQL and Oracle, not with
+SQLite on a busy site. Run `migrate` first.
+
+### `LEARN_DAYS`
+Default `7`. How many days of visits are kept and looked through.
+
+### `LEARN_PATHS`
+Default `[]`. Beginnings of the addresses that show one thing: `["/shop/item/", "/articles/"]`. Empty: every address with a
+changing part in `urls.py` (`shop/<slug>/`), except the ones whose part looks like a private link (`<token>`, `<uidb64>`, a
+UUID). Set it if your pages all go through one catch-all address, as in Wagtail or flatpages.
+
 ## Keeping count
 
 ### `CACHE`

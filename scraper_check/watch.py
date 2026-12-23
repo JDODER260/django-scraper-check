@@ -4,6 +4,8 @@
 * Never keeps a cookie: MANY page loads in a day, none of them (or hardly any) bringing back
   the cookie the site gave out. Counted in the cache, so there is no visit log to keep or clean.
 
+With LEARN on, learning.py finds more, from many visits together.
+
 What it finds is a WatchedAddress: the check page for KEEP_DAYS after it was last seen, never a
 block. Nobody is watched where somebody signed in or passed the check lately, and an address
 marked "let in" is never asked. Old finds are cleared by themselves.
@@ -101,15 +103,23 @@ def _person_key(address):
     return f"scraper_check:person:{name(address)}"
 
 
-def is_a_person(address):
-    """Somebody signed in or passed the check here: never watched, and not any more."""
+def read_again():
+    """The table changed: don't wait for the next minute."""
     global _read
+    _read = None
+
+
+def is_a_person(address, signed_in=False):
+    """Somebody signed in or passed the check here: never watched, and not any more."""
+    from . import learning
+
+    learning.person(address, signed_in)
     try:
         cache.set(_person_key(address), 1, int(keep().total_seconds()))
         if name(address) in _watched:
             WatchedAddress.objects.filter(network=name(address), let_in=False).exclude(
                 reason=WatchedAddress.Reason.BY_HAND).delete()
-            _read = None        # look at the table again
+            read_again()
     except DatabaseError:
         log.warning("watched address not cleared", exc_info=True)
 

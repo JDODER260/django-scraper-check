@@ -61,7 +61,12 @@ and WebSockets don't pass through Django's middleware.
 
 If your server opens its own site by name (a deploy check, say), put its public address in `ALLOW_IPS`.
 
-## 6. Look before you leap
+## 6. Let it learn
+
+Is your database PostgreSQL, MySQL or Oracle? Then turn on [`LEARN`](learning.md): `"LEARN": True`. It finds the scrapers that
+no list knows, from your own visits. On SQLite leave it off, unless the site is small.
+
+## 7. Look before you leap
 
 Set `"ONLY_WATCH": True` for a few days. Everything is counted, and nobody is asked. Then open the admin,
 **Watched addresses > Is it working?**: it shows the address it sees *you* at, what is set up wrong, and who would have

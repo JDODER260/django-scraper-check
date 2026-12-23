@@ -21,11 +21,11 @@ pip install django-scraper-check
 | --- | --- |
 | Says it's a scraper | GPTBot, ClaudeBot, Bytespider, Ahrefs, headless Chrome and others, by the name they give |
 | Known scraper | AI companies' crawlers by address, and addresses that programs were seen using lately |
-| Rented server | AWS, Google Cloud, Azure, OVH, Hetzner and about 1,900 more networks of hosting companies |
+| Rented server | AWS, Google Cloud, Azure, OVH, Hetzner and about 2,700 more networks of hosting companies |
 | VPN or Tor | VPN companies' networks and Tor exits |
 | Not a real browser | a browser's name without the headers that browser always sends |
 | Too many pages at once | more than 60 different pages a minute, or 600 an hour |
-| Found by the traffic watcher | asked for `/.env`, `/wp-login.php` and the like, or never keeps a cookie |
+| Found by the traffic watcher | asked for `/.env`, `/wp-login.php` and the like, or never keeps a cookie, or was found in your site's own visits ([`LEARN`](https://jdoder260.github.io/django-scraper-check/learning/)) |
 | From another country | only if you switch it on |
 
 **Never asked:** people signed in, search engines' real crawlers and uptime monitors (by address, not by name), your API,
@@ -60,6 +60,15 @@ Then open **Watched addresses > Is it working?** in the admin. It shows what is 
 programs and which stop people. The [whole guide](https://jdoder260.github.io/django-scraper-check/install/) takes ten
 minutes, and the page about [the visitor's address](https://jdoder260.github.io/django-scraper-check/proxies/) is the one
 not to skip.
+
+## It learns from your own visits
+
+The lists know the scrapers the world has seen. Set `"LEARN": True` and your site also finds the ones only *it* sees: the
+kind that borrows hundreds of home connections and opens one page from each. Their addresses then get the check too.
+
+It is off by default, and **recommended if your database is PostgreSQL, MySQL or Oracle**. On SQLite it is only for a small
+site. It can start with what your web server's log already holds:
+`python manage.py learn_from_visits --log /var/log/nginx/access.log`. [More](https://jdoder260.github.io/django-scraper-check/learning/)
 
 ## Good to know
 

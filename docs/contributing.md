@@ -63,6 +63,8 @@ python manage.py test
 ruff check .
 ```
 
+The tests run on SQLite. `TEST_POSTGRES=localhost python manage.py test` runs them on a PostgreSQL there.
+
 `python example/manage.py migrate`, then `python example/manage.py runserver`, is a little site to try things on, with
 Turnstile's test keys.
 
@@ -79,7 +81,7 @@ in `docs/lists.md`. Tests hold the documentation to that.
 
 ## What runs by itself
 
-* Every pull request is tested on all supported versions of Python and Django.
+* Every pull request is tested on all supported versions of Python and Django, and on PostgreSQL.
 * Every Monday every list is downloaded. If one is gone or changed its shape, an issue is opened.
 * The same job compares the AI crawlers' names with [ai.robots.txt](https://github.com/ai-robots-txt/ai.robots.txt), and
   lists new ones in an issue for a person to look at.

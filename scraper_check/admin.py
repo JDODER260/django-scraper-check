@@ -5,7 +5,7 @@ from django.urls import path
 from django.utils.translation import gettext as _
 
 from . import addresses, status
-from .models import CheckDay, WatchedAddress
+from .models import CheckDay, LastLook, Visit, WatchedAddress
 
 
 @admin.register(WatchedAddress)
@@ -58,3 +58,25 @@ class CheckDayAdmin(admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return False
+
+
+class ReadOnly(admin.ModelAdmin):
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(Visit)
+class VisitAdmin(ReadOnly):
+    """What LEARN goes by. Deleted by itself after LEARN_DAYS."""
+    list_display = ("at", "address", "kind", "route")
+    list_filter = ("kind",)
+    search_fields = ("address", "network")
+    show_full_result_count = False
+
+
+@admin.register(LastLook)
+class LastLookAdmin(ReadOnly):
+    list_display = ("looked_at", "wide_at")

@@ -5,9 +5,9 @@ from django.conf import settings
 from django.db.models import Sum
 from django.utils import timezone
 
-from . import __version__, addresses, names, rules, watch
+from . import __version__, addresses, learning, names, rules, watch
 from .conf import conf
-from .models import CheckDay, WatchedAddress
+from .models import CheckDay, LastLook, Visit, WatchedAddress
 
 DAYS = 30
 OK, LOOK, WRONG = "ok", "look", "wrong"
@@ -26,6 +26,19 @@ def switches():
         yield LOOK if late else OK, "Address lists", f"{age:.0f} days old" + (": they should be new every week" if late else "")
     if conf.ONLY_WATCH:
         yield LOOK, "Only watching", "ONLY_WATCH is on: it counts, and asks nobody"
+    yield _learning()
+
+
+def _learning():
+    simple = learning.database() == "sqlite"
+    if not conf.LEARN:
+        left = " Visits from before are still kept: manage.py learn_from_visits --forget" if Visit.objects.exists() else ""
+        return ((OK, "Learning from visits", "off, which is right for SQLite." + left) if simple else
+                (LOOK, "Learning from visits", "off. Recommended with your database: LEARN finds scrapers no list knows." + left))
+    looked, reasons = LastLook.objects.first(), WatchedAddress.Reason
+    found = WatchedAddress.objects.filter(reason__in=(reasons.NEIGHBOURS, reasons.MANY_PAGES), let_in=False).count()
+    words = f"{found:,} found so far, last look " + (f"{timezone.now() - looked.looked_at}".split(".")[0] + " ago" if looked else "still to come")
+    return (LOOK if simple else OK), "Learning from visits", words + (". On SQLite only for a small site" if simple else "")
 
 
 def about(request):
@@ -92,6 +105,7 @@ def report():
         *(f"{name}: {', '.join(getattr(conf, name))}" for name in off),
         f"Watched addresses now: {WatchedAddress.objects.filter(let_in=False).count()}, "
         f"let in by hand: {WatchedAddress.objects.filter(let_in=True).count()}",
+        f"Learning: {'on' if conf.LEARN else 'off'}, database: {learning.database()}",
         "", f"Last {DAYS} days", f"{'Why':<32}{'Asked':>9}{'Passed':>9}{'Share':>8}",
         *(f"{row['why']:<32}{row['asked']:>9,}{row['passed']:>9,}{row['share']:>7}%" for row in reasons()),
     ]
