@@ -34,8 +34,11 @@ jobs:
       - uses: actions/setup-python@v7
         with: {python-version: "${{ matrix.python }}"}
       - run: pip install "Django~=${{ matrix.django }}.0" "coverage[toml]" -e .
-      - run: python -W error::DeprecationWarning -m coverage run manage.py test
-      - run: coverage report
+      # Django can't start on PyPy while coverage is measuring it.
+      - if: startsWith(matrix.python, 'pypy')
+        run: python -W error::DeprecationWarning manage.py test
+      - if: "!startsWith(matrix.python, 'pypy')"
+        run: python -W error::DeprecationWarning -m coverage run manage.py test && coverage report
       - run: python manage.py makemigrations --check --dry-run
 
   postgres:
