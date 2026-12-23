@@ -64,7 +64,8 @@ not to skip.
 ## It learns from your own visits
 
 The lists know the scrapers the world has seen. Set `"LEARN": True` and your site also finds the ones only *it* sees: the
-kind that borrows hundreds of home connections and opens one page from each. Their addresses then get the check too.
+kind that spreads over neighbouring addresses and opens one page from each, and the kind that reads page after page without
+ever behaving like a browser. Their addresses then get the check too.
 
 It is off by default, and **recommended if your database is PostgreSQL, MySQL or Oracle**. On SQLite it is only for a small
 site. It can start with what your web server's log already holds:
@@ -76,7 +77,8 @@ site. It can start with what your web server's log already holds:
 * **It sends nothing about your visitors to anybody.** The lists are looked up on your own server.
 * **The lists are free to use**, for companies too: on by default are only ones in the public domain, under MIT, or published
   by the company they are about. The package itself contains none. [All of them, with their terms](https://jdoder260.github.io/django-scraper-check/lists/).
-* A scraper that runs a real browser on a home connection and reads slowly gets in. This makes copying a whole site slow and
+* A scraper that runs a real browser on a home connection and reads slowly gets in, and so does one with a new connection in a
+  different place for every page. This makes copying a whole site slow and
   dear, not impossible.
 
 ## Help make it better

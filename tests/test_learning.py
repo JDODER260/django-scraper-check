@@ -65,6 +65,7 @@ class WrittenDownTests(LearningCase):
         self.assertEqual(self.kept("/items/a/"), [Kind.ITEM])
         self.assertEqual(self.kept("/"), [Kind.PAGE])
         self.assertEqual(self.kept("/about/"), [Kind.PAGE])
+        self.assertEqual(self.kept("/fixed/"), [Kind.PAGE])             # its "page" is always the same one
 
     def test_a_private_link_is_no_item_and_no_address_is_kept(self):
         self.assertEqual(self.kept("/mail/very-secret/"), [Kind.PAGE])
@@ -333,13 +334,19 @@ class CommandTests(LearningCase):
             self.assertIn("2 found, nothing saved", out)
             self.assertFalse(Visit.objects.exists())
             self.assertIn("2 found, 2 of them new", self.run_it("--log", self.log(*rows, name=name)))
-            self.assertEqual(Visit.objects.count(), 3)
+            self.assertFalse(Visit.objects.exists())        # only what was found is kept
             self.assertEqual(dict(WatchedAddress.objects.values_list("network", "reason")), {NET: "network", "8.21.30.5": "hidden"})
 
     def test_a_log_while_learning_is_off_keeps_no_visits(self):
         with self.switch(LEARN=False):
             self.assertIn("1 of them new", self.run_it("--log", self.log(*self.ROWS)))
         self.assertFalse(Visit.objects.exists())
+
+    def test_the_site_knows_more_than_its_log(self):
+        self.visit(NEXT_DOOR + "77", Kind.SIGNED_IN, "", 24 * 40)
+        self.visit("8.21.30.5", Kind.SIGNED_IN, "", 24 * 40)
+        rows = [*self.ROWS, ("8.21.30.5", "/wp-login.php", "-", "x", 404)]
+        self.assertIn("0 found", self.run_it("--log", self.log(*rows)))
 
     def test_people_in_a_log(self):
         person = (NEXT_DOOR + "9", "/items/5/", "https://testserver/items/", CHROME["HTTP_USER_AGENT"], 200)

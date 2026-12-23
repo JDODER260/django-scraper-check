@@ -8,7 +8,8 @@ from urllib.parse import unquote, urlsplit
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
-from django.db import router, transaction
+from django.db import connections
+from django.db.backends.sqlite3.base import DatabaseWrapper
 from django.http.request import validate_host
 from django.utils import timezone
 
@@ -16,6 +17,7 @@ from ... import addresses, learning, rules, site, watch
 from ...conf import conf
 from ...models import Visit, WatchedAddress
 
+SCRATCH = "scraper_check_log"
 # The "combined" log nginx and Apache write unless told otherwise.
 LINE = re.compile(r'^(\S+) \S+ .*?\[([^\]]+)\] "(\S+) (\S+)[^"]*" (\d{3}) \S+ "([^"]*)" "([^"]*)"')
 
@@ -37,24 +39,39 @@ class Command(BaseCommand):
             raise CommandError("There are no address lists yet, so search engines can't be told from scrapers: "
                                "run manage.py update_address_lists first.")
         days = days or conf.LEARN_DAYS
-        with transaction.atomic(using=router.db_for_write(Visit)):
-            looks = [learning.Look(days=days)]
-            if log:
-                self.read(log, days)
-            looks[0].neighbours()
-            for back in range(days if log else 1):
-                looks[0].many_pages(looks[0].now - timedelta(days=back))
-            looks[0].found.update(self.hidden if log else {})
-            if log and (dry_run or not conf.LEARN):
-                transaction.set_rollback(True, using=router.db_for_write(Visit))    # the visits aren't kept
-        found = looks[0].found
+        look = learning.Look(days=days)
+        if log:
+            found = self.found_in(log, days)
+            people = look.spared([net for net in found if net.endswith("/24")]) | look.known_people(
+                [net for net in found if not net.endswith("/24")])
+            look.found = {net: why for net, why in found.items() if net not in people}      # the site knows more than its log
+        else:
+            look.neighbours()
+            look.many_pages()
+        found = look.found
         for net, (reason, detail, _) in sorted(found.items()):
             self.stdout.write(f"{net}: {WatchedAddress.Reason(reason).label} ({detail})")
-        new = 0 if dry_run else looks[0].save()
+        new = 0 if dry_run else look.save()
         self.stdout.write(f"{len(found):,} found" + (", nothing saved." if dry_run else f", {new:,} of them new."))
 
+    def found_in(self, files, days):
+        """What the logs give away. They are read into a database in memory, so the site's own isn't held up."""
+        whole = connections.configure_settings({"default": {}, SCRATCH: {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"}})
+        connections[SCRATCH] = DatabaseWrapper(whole[SCRATCH], SCRATCH)
+        try:
+            with connections[SCRATCH].schema_editor() as tables:
+                tables.create_model(Visit)
+            self.read(files, days)
+            look = learning.Look(days=days, using=SCRATCH)
+            look.neighbours()
+            for back in range(days):
+                look.many_pages(look.now - timedelta(days=back))
+            return {**look.found, **self.hidden}
+        finally:
+            connections[SCRATCH].close()
+            del connections[SCRATCH]
+
     def read(self, files, days):
-        """The log's visits into the table, as if they had been seen on the day."""
         self.hidden, self.seen, since = {}, Counter(), timezone.now() - timedelta(days=days)
         known, hosts = {}, settings.ALLOWED_HOSTS
         learning.forget()
@@ -65,10 +82,10 @@ class Command(BaseCommand):
                     for text in lines:
                         self.line(text, since, known, hosts)
                         if len(learning._waiting) >= 2000:
-                            learning.write()
+                            learning.write(using=SCRATCH)
             except OSError as e:
                 raise CommandError(f"{name}: {e}") from None
-        learning.write()
+        learning.write(using=SCRATCH)
         if not self.seen["read"]:
             raise CommandError("Nothing in there could be read. This needs the \"combined\" log format, with the browser's name last.")
         self.stdout.write(f"{self.seen['read']:,} lines, {self.seen['recent']:,} from the last {days} days, "

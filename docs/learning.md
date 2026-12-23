@@ -1,7 +1,7 @@
 # Learning from your visits
 
-The lists know the scrapers the world has seen. They can't know the one that found your site last night. Some rent hundreds of
-home connections and open **one page from each**, so no single visit looks odd. Many visits together do.
+The lists know the scrapers the world has seen. They can't know the one that found your site last night. Some
+spread over a whole network and open **one page from each address**, so no single visit looks odd. Many visits together do.
 
 ```python title="settings.py"
 SCRAPER_CHECK = {..., "LEARN": True}
@@ -51,6 +51,9 @@ sign of anything either.
 "A single item" is an address with a changing part in `urls.py`, like `shop/<slug>/`. If yours all go through one catch-all, as
 in Wagtail, name them in [`LEARN_PATHS`](settings.md#learn_paths).
 
+**What still gets by:** a scraper on home connections in unrelated places, each used once. Nothing tells such a visit from
+somebody opening a link in a message, and a rule that tried would stop real people.
+
 A find lasts `KEEP_DAYS` after the last visit. A network is dropped soon after somebody signs in there. All of them are under
 **Watched addresses** in the admin.
 
@@ -76,7 +79,8 @@ python manage.py learn_from_visits --log /var/log/nginx/access.log* --days 14
 ```
 
 It reads the usual "combined" format of nginx and Apache, `.gz` files too. With `--dry-run` it only shows what it would find.
-It works on any database, with `LEARN` off too: then only the finds are kept, not the visits.
+It works on any database, with `LEARN` on or off: the log is read into a database of its own in memory, so your site isn't held
+up, and only the finds are kept.
 
 !!! warning "Whose address is in the log?"
     Behind Cloudflare or a load balancer, many logs hold the *proxy's* address on every line. The command says so when it sees

@@ -1,8 +1,8 @@
 """Learning from the site's own visits (LEARN): finds the scrapers no list knows yet.
 
-A scraper on borrowed home connections uses every address once, so no single request gives it
-away. Many visits together do. This keeps a few days of them and looks through them every other
-minute for
+A scraper that spreads over a network opens one page from each address, so no single request gives
+it away. Many visits together do. (One on home connections all over the place still gets by.) This
+keeps a few days of them and looks through them every other minute for
 
 * neighbours: NEIGHBOURS or more addresses next to each other (the same first three numbers),
   each going straight to a different single item, from nowhere, and leaving
@@ -79,8 +79,9 @@ def one_item(path, match):
     """Whether this is the page of one thing (an article, a product), which nobody types by hand."""
     if conf.LEARN_PATHS:
         return path.startswith(tuple(conf.LEARN_PATHS))
-    return bool(match.args or match.kwargs) and not any(
-        PRIVATE.search(name) or isinstance(value, uuid.UUID) for name, value in match.kwargs.items())
+    parts = match.captured_kwargs           # without what urls.py always passes along: path("about/", view, {"page": "about"})
+    return bool(match.args or parts) and not any(
+        PRIVATE.search(name) or isinstance(value, uuid.UUID) for name, value in parts.items())
 
 
 def _note(address, kind, path="", route="", at=None):
@@ -162,22 +163,24 @@ def _from_nowhere_to(address, path, match=None, at=None):
     _note(address, kind, path, match.route, at)
 
 
-def write():
+def write(using=None):
     """Everything that waits, into the database."""
     rows = []
     while _waiting:
         rows.append(_waiting.popleft())
     if rows:
-        Visit.objects.bulk_create(rows, batch_size=1000)
+        Visit.objects.using(using).bulk_create(rows, batch_size=1000)
     return len(rows)
 
 
 # ------------------------------------------------------------------ looking through them
 
 class Look:
-    """One look through the visits. `found`: address or network -> (reason, detail, last seen)."""
+    """One look through the visits. `found`: address or network -> (reason, detail, last seen).
+    `using`: another database than the site's own to look in."""
 
-    def __init__(self, now=None, days=None):
+    def __init__(self, now=None, days=None, using=None):
+        self.visits = Visit.objects.using(using)
         self.now = now or timezone.now()
         self.since = self.now - timedelta(days=days or conf.LEARN_DAYS)
         self.found = {}
@@ -186,17 +189,17 @@ class Look:
         """`day`: the day to look at, the last one unless told."""
         end = day or self.now
         many = watch.MANY if conf.VISITOR_COOKIE else MANY
-        rows = (Visit.objects.filter(kind__in=(Visit.Kind.ITEM, Visit.Kind.PAGE), at__gt=end - timedelta(days=1), at__lte=end)
+        rows = (self.visits.filter(kind__in=(Visit.Kind.ITEM, Visit.Kind.PAGE), at__gt=end - timedelta(days=1), at__lte=end)
                 .order_by().values_list("address", "network").annotate(pages=Count("page", distinct=True), first=Min("at"), last=Max("at"))
                 .filter(pages__gte=many))
         rows = [row for row in rows if (row[4] - row[3]).total_seconds() >= watch.SPREAD]
-        people = {address for _, address, _ in self._people([row[1] for row in rows])}
+        people = self.known_people([row[0] for row in rows])
         for address, _, pages, _, last in rows:
             if address not in people and self._unknown(address):
                 self.found[address] = (WatchedAddress.Reason.MANY_PAGES, f"{pages} pages in a day, never like a browser", last)
 
     def neighbours(self):
-        rows = list(Visit.objects.filter(kind=Visit.Kind.ITEM, at__gt=self.since, at__lte=self.now)
+        rows = list(self.visits.filter(kind=Visit.Kind.ITEM, at__gt=self.since, at__lte=self.now)
                     .order_by().values_list("network")
                     .annotate(who=Count("address", distinct=True), pages=Count("page", distinct=True), last=Max("at"), route=Max("route"))
                     .filter(who__gte=NEIGHBOURS, pages__gte=NEIGHBOURS))
@@ -209,11 +212,16 @@ class Look:
         """{(kind, address, network)} of everybody known to be a person there."""
         found = set()
         for start in range(0, len(networks), 500):
-            rows = Visit.objects.filter(network__in=networks[start:start + 500])
+            rows = self.visits.filter(network__in=networks[start:start + 500])
             found.update(rows.filter(kind=Visit.Kind.BROWSING, at__gt=self.since).values_list("kind", "address", "network"))
             found.update(rows.filter(kind__in=(Visit.Kind.SIGNED_IN, Visit.Kind.PASSED), at__gt=self.now - timedelta(days=PEOPLE_DAYS))
                          .values_list("kind", "address", "network"))
         return found
+
+    def known_people(self, names):
+        """The ones of these single addresses that people use."""
+        nets = {network(ipaddress.ip_network(name)[0]) for name in names}
+        return {address for _, address, _ in self._people(list(nets))} & set(names)
 
     def spared(self, networks):
         """The networks people use too. One who passed the check isn't enough: a program can pay for that once."""

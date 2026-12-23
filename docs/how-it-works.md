@@ -40,7 +40,7 @@ nobody and looked up by halving.
 * **Never keeps a cookie.** If you name a cookie every visitor gets (`VISITOR_COOKIE`), an address that opens six or more
   pages in a day and hardly ever brings it back is a program.
 
-* **Your own visits.** With [`LEARN`](learning.md) it also finds scrapers that spread over many addresses.
+* **Your own visits.** With [`LEARN`](learning.md) it also finds scrapers that spread over neighbouring addresses.
 
 What it finds is asked until 30 days after it was last seen. An address where somebody signed in or passed the check is
 never watched. Finds are in the admin, where you can let one in for good.

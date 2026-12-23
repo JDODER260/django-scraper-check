@@ -48,8 +48,8 @@ DEFAULTS = {
     "PASS_HOURS": 12,
     # Days an address the traffic watcher caught is kept after it was last seen.
     "KEEP_DAYS": 30,
-    # True = also learn from the site's own visits: finds scrapers that no list knows, such as ones on
-    # many borrowed home connections. Meant for PostgreSQL, MySQL or Oracle rather than SQLite.
+    # True = also learn from the site's own visits: finds scrapers that no list knows, such as ones that
+    # spread over neighbouring addresses. Meant for PostgreSQL, MySQL or Oracle rather than SQLite.
     "LEARN": False,
     # Days of visits to learn from.
     "LEARN_DAYS": 7,

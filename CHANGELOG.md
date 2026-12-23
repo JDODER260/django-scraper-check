@@ -11,7 +11,7 @@ that is still being updated. They know about 2,700 networks of hosting companies
 ask fewer people at home than the lists they replace.
 
 **It learns from your own visits**, with `LEARN` (off by default, recommended with PostgreSQL, MySQL and Oracle): scrapers
-that use hundreds of home connections, one page from each, and programs that never behave like a browser. It can start from
+that spread over neighbouring addresses, one page from each, and programs that never behave like a browser. It can start from
 your web server's log: `manage.py learn_from_visits --log`. Run `migrate`.
 
 **New**
