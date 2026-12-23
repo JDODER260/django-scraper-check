@@ -2,35 +2,35 @@
 {% load i18n static %}
 {% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'scraper_check/status.css' %}">{% endblock %}
 {% block breadcrumbs %}
-<div class="breadcrumbs"><a href="{% url 'admin:index' %}">{% translate "Home" %}</a> &rsaquo;
-<a href="{% url 'admin:app_list' 'scraper_check' %}">{% translate "Scraper check" %}</a> &rsaquo; {{ title }}</div>
+<div class="breadcrumbs"><a href="{% url 'admin:index' %}">{% trans "Home" %}</a> &rsaquo;
+<a href="{% url 'admin:app_list' 'scraper_check' %}">{% trans "Scraper check" %}</a> &rsaquo; {{ title }}</div>
 {% endblock %}
 {% block content %}
 <div id="content-main" class="scraper-status">
-  <h2>{% translate "The set-up" %}</h2>
+  <h2>{% trans "The set-up" %}</h2>
   <table>
     {% for state, what, words in rows %}
     <tr><th scope="row">{{ what }}</th>
-      <td><span class="is-{{ state }}">{% if state == "ok" %}{% translate "Good" %}{% elif state == "look" %}{% translate "Look at this" %}{% else %}{% translate "Wrong" %}{% endif %}</span></td>
+      <td><span class="is-{{ state }}">{% if state == "ok" %}{% trans "Good" %}{% elif state == "look" %}{% trans "Look at this" %}{% else %}{% trans "Wrong" %}{% endif %}</span></td>
       <td>{{ words }}</td></tr>
     {% endfor %}
   </table>
-  <h2>{% blocktranslate %}Who was asked in the last {{ days }} days{% endblocktranslate %}</h2>
+  <h2>{% blocktrans %}Who was asked in the last {{ days }} days{% endblocktrans %}</h2>
   {% if reasons %}
   <table>
-    <thead><tr><th scope="col">{% translate "Why" %}</th><th scope="col">{% translate "Asked" %}</th><th scope="col">{% translate "Passed" %}</th><th scope="col">{% translate "Share" %}</th></tr></thead>
+    <thead><tr><th scope="col">{% trans "Why" %}</th><th scope="col">{% trans "Asked" %}</th><th scope="col">{% trans "Passed" %}</th><th scope="col">{% trans "Share" %}</th></tr></thead>
     {% for row in reasons %}
     <tr><th scope="row">{{ row.why }}</th><td>{{ row.asked }}</td><td>{{ row.passed }}</td><td>{{ row.share }}%</td></tr>
     {% endfor %}
   </table>
-  <p>{% translate "Programs don't pass, so a low share is good. A reason with a high share stops real people." %}</p>
-  {% else %}<p>{% translate "Nobody yet." %}</p>{% endif %}
-  <h2>{% translate "Would this address be asked?" %}</h2>
+  <p>{% trans "Programs don't pass, so a low share is good. A reason with a high share stops real people." %}</p>
+  {% else %}<p>{% trans "Nobody yet." %}</p>{% endif %}
+  <h2>{% trans "Would this address be asked?" %}</h2>
   <form method="post">{% csrf_token %}
-    <input type="text" name="address" value="{{ asked_for }}" aria-label="{% translate 'Address' %}" placeholder="203.0.113.9">
-    <input type="submit" value="{% translate 'Look it up' %}">
+    <input type="text" name="address" value="{{ asked_for }}" aria-label="{% trans 'Address' %}" placeholder="203.0.113.9">
+    <input type="submit" value="{% trans 'Look it up' %}">
   </form>
   {% if verdict %}<table>{% for what, answer in verdict %}<tr><th scope="row">{{ what }}</th><td>{{ answer }}</td></tr>{% endfor %}</table>
-  {% elif asked_for %}<p>{% translate "That isn't an address." %}</p>{% endif %}
+  {% elif asked_for %}<p>{% trans "That isn't an address." %}</p>{% endif %}
 </div>
 {% endblock %}

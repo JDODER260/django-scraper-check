@@ -7,6 +7,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 
+from .compat import IntegerChoices, TextChoices, record_number
 from .conf import conf
 
 
@@ -21,13 +22,14 @@ def _until():
 class WatchedAddress(models.Model):
     """One address (IPv6: its /64) that gets the "Are you human?" page. Never a block."""
 
-    class Reason(models.TextChoices):
+    class Reason(TextChoices):
         HIDDEN = "hidden", "Looked for hidden files"
         NO_COOKIE = "nocookie", "Many visits, never keeps the cookie"
         NEIGHBOURS = "network", "Neighbouring addresses, each opening one item"
         MANY_PAGES = "many", "Many pages, never like a browser"
         BY_HAND = "hand", "Added by hand"
 
+    id = record_number()
     network = models.CharField(max_length=43, unique=True,
                                help_text="An address, or a network such as 203.0.113.0/24.")
     reason = models.CharField(max_length=10, choices=Reason.choices, default=Reason.BY_HAND)
@@ -65,6 +67,7 @@ class CheckDay(models.Model):
     """How many "Are you human?" pages were shown in a day and why, how many were passed ("passed"),
     and why those were shown ("ok-..."). Only numbers: no address, no visitor."""
 
+    id = record_number()
     day = models.DateField(db_index=True)
     what = models.CharField(max_length=10, help_text="Why it was shown, or \"passed\".")
     times = models.PositiveIntegerField(default=0)
@@ -83,13 +86,14 @@ class Visit(models.Model):
     """One visit worth learning from (learning.py, only with LEARN). It holds no page's address, no
     browser and no name: the page is its pattern in urls.py and a fingerprint."""
 
-    class Kind(models.IntegerChoices):
+    class Kind(IntegerChoices):
         ITEM = 1, "From nowhere to one item"
         PAGE = 2, "From nowhere to another page"
         BROWSING = 3, "Goes round the site"
         PASSED = 4, "Passed the check"
         SIGNED_IN = 5, "Signed in"
 
+    id = record_number()
     at = models.DateTimeField()
     address = models.CharField(max_length=43)
     network = models.CharField(max_length=43, help_text="The 256 addresses it is one of.")
@@ -111,6 +115,7 @@ class Visit(models.Model):
 class CookiePlace(models.Model):
     """A network VISITOR_COOKIE came from lately (hopping.py, only with LEARN). Kept for a day."""
 
+    id = record_number()
     who = models.CharField(max_length=32, help_text="A fingerprint of the cookie: can't be turned back.")
     network = models.CharField(max_length=43)
     at = models.DateTimeField(db_index=True)
@@ -143,6 +148,7 @@ class HoppingCookie(models.Model):
 class LastLook(models.Model):
     """When the visits were last looked through: one row, so the site's workers take turns."""
 
+    id = record_number()
     looked_at = models.DateTimeField()
     wide_at = models.DateTimeField(null=True, blank=True)
 

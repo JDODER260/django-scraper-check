@@ -77,7 +77,7 @@ site. It can start with what your web server's log already holds:
 
 ## Good to know
 
-* Django 4.2 or newer, Python 3.8 or newer (PyPy too), WSGI or ASGI. No other dependencies.
+* Django 2.2 or newer, Python 3.8 or newer (PyPy too), WSGI or ASGI. No other dependencies.
 * **It sends nothing about your visitors to anybody.** The lists are looked up on your own server.
 * **The lists are free to use**, for companies too: on by default are only ones in the public domain, under MIT, or published
   by the company they are about. The package itself contains none. [All of them, with their terms](https://jdoder260.github.io/django-scraper-check/lists/).

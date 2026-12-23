@@ -1,5 +1,11 @@
 # What changed
 
+## 0.3.3
+
+* works on every Django from 2.2 to 6.1. Django itself no longer fixes security holes in its old versions, so upgrade when
+  you can: this only means the check needn't wait for it
+* works with django-csp 3 as well as 4
+
 ## 0.3.2
 
 * works on Python 3.8 to 3.15, PyPy and the free-threaded Python 3.14, with Django 4.2 to 6.1. It needed Python 3.12 and

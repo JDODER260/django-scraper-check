@@ -24,7 +24,7 @@ SCRAPER_CHECK = {"PROVIDER": "hcaptcha", "SITE_KEY": "...", "SECRET_KEY": "...",
 The box's scripts and frames must be allowed. That happens by itself, **on the check page only**, with
 
 * Django's own `SECURE_CSP` (Django 6.0 and newer)
-* [django-csp](https://django-csp.readthedocs.io/) 4 (`CONTENT_SECURITY_POLICY`)
+* [django-csp](https://django-csp.readthedocs.io/) 3 and 4 (`CSP_SCRIPT_SRC` and so on, or `CONTENT_SECURITY_POLICY`)
 
 If you write the header yourself:
 

@@ -5,6 +5,7 @@ from io import StringIO
 from unittest import mock
 
 from asgiref.sync import iscoroutinefunction
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.checks import run_checks
 from django.core.management import CommandError, call_command
@@ -96,6 +97,14 @@ class PolicyTests(SiteCase):
             self.assertEqual(json.dumps(policy), before)
         self.assertEqual(csp.with_check({"img-src": ["'self'"]}), {"img-src": ["'self'"]})
 
+    def test_django_csp_3(self):
+        hosts = ["https://challenges.cloudflare.com"]
+        with override_settings(MIDDLEWARE=[*settings.MIDDLEWARE, "tests.old_csp.CSPMiddleware"], CSP_SCRIPT_SRC=("'self'",)):
+            self.assertEqual(self.open("/", SCRAPER)._csp_replace,
+                             {"script-src": ["'self'", *hosts], "frame-src": ["'self'", *hosts]})
+            self.assertFalse(hasattr(self.open("/"), "_csp_replace"))
+        self.assertFalse(hasattr(self.open("/", SCRAPER), "_csp_replace"))
+
     def test_django_csp(self):
         with override_settings(CONTENT_SECURITY_POLICY={"DIRECTIVES": {"default-src": ["'self'"], "img-src": ["*"]}}):
             self.assertEqual(self.open("/", SCRAPER)._csp_replace,
@@ -169,7 +178,7 @@ class SignalAndWatchingTests(SiteCase):
 class StatusTests(SiteCase):
     def setUp(self):
         super().setUp()
-        self.client.force_login(get_user_model().objects.create_superuser("boss"))
+        self.client.force_login(get_user_model().objects.create_superuser("boss", "", None))
         asking = cloudflare(False, "invalid-input-response")
         asking.start()
         self.addCleanup(asking.stop)

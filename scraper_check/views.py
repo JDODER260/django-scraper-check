@@ -1,11 +1,11 @@
 """Showing the "Are you human?" page, and sending whoever passes it on."""
 from django.shortcuts import redirect, render
 from django.utils.cache import add_never_cache_headers
-from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
 from . import csp, passes, providers, rules
+from .compat import url_has_allowed_host_and_scheme
 from .conf import conf
 
 

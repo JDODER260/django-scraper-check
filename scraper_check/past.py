@@ -132,8 +132,11 @@ class Reader:
 @contextmanager
 def scratch():
     """A database in memory with the tables a look needs."""
-    whole = connections.configure_settings({"default": {}, SCRATCH: {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"}})
-    connections[SCRATCH] = DatabaseWrapper(whole[SCRATCH], SCRATCH)
+    connections[SCRATCH] = DatabaseWrapper({        # all of it, since how Django fills in the rest changed over the years
+        "ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:", "USER": "", "PASSWORD": "", "HOST": "", "PORT": "",
+        "ATOMIC_REQUESTS": False, "AUTOCOMMIT": True, "CONN_MAX_AGE": 0, "CONN_HEALTH_CHECKS": False, "OPTIONS": {},
+        "TIME_ZONE": None, "TEST": {"CHARSET": None, "COLLATION": None, "MIGRATE": True, "MIRROR": None, "NAME": None},
+    }, SCRATCH)
     learning.forget()
     try:
         with connections[SCRATCH].schema_editor() as tables:

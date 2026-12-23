@@ -1,6 +1,6 @@
 {% extends "admin/change_list.html" %}
 {% load i18n %}
 {% block object-tools-items %}
-  <li><a href="{% url 'admin:scraper_check_status' %}">{% translate "Is it working?" %}</a></li>
+  <li><a href="{% url 'admin:scraper_check_status' %}">{% trans "Is it working?" %}</a></li>
   {{ block.super }}
 {% endblock %}

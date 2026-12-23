@@ -17,32 +17,58 @@ jobs:
       matrix:
         python: ["3.12", "3.13", "3.14"]
         django: ["5.2", "6.0", "6.1"]
-        include:
-          - {python: "3.8", django: "4.2", os: ubuntu-24.04}      # the newest machines have no Python this old
+        include:        # 3.8 and 3.9 aren't on the newest machines
+          - {python: "3.8", django: "2.2", os: ubuntu-24.04}
+          - {python: "3.8", django: "3.0", os: ubuntu-24.04}
+          - {python: "3.8", django: "3.1", os: ubuntu-24.04}
+          - {python: "3.8", django: "3.2", os: ubuntu-24.04}
+          - {python: "3.8", django: "4.0", os: ubuntu-24.04}
+          - {python: "3.8", django: "4.1", os: ubuntu-24.04}
+          - {python: "3.8", django: "4.2", os: ubuntu-24.04}
+          - {python: "3.9", django: "2.2", os: ubuntu-24.04}
+          - {python: "3.9", django: "3.2", os: ubuntu-24.04}
           - {python: "3.9", django: "4.2", os: ubuntu-24.04}
+          - {python: "3.10", django: "3.2"}
+          - {python: "3.10", django: "4.0"}
+          - {python: "3.10", django: "4.1"}
           - {python: "3.10", django: "4.2"}
+          - {python: "3.10", django: "5.0"}
+          - {python: "3.10", django: "5.1"}
           - {python: "3.10", django: "5.2"}
+          - {python: "3.11", django: "4.1"}
           - {python: "3.11", django: "4.2"}
           - {python: "3.11", django: "5.0"}
           - {python: "3.11", django: "5.1"}
           - {python: "3.11", django: "5.2"}
+          - {python: "3.12", django: "4.2"}
+          - {python: "3.12", django: "5.0"}
+          - {python: "3.12", django: "5.1"}
+          - {python: "3.13", django: "5.1"}
           - {python: "3.15", django: "6.1"}
           - {python: "3.14t", django: "6.1"}
           - {python: "pypy3.11", django: "5.2"}
+    env:                # the oldest Djangos use things Python itself has since called old
+      PYTHONWARNINGS: ${{ !contains(fromJSON('["2.2", "3.0", "3.1", "3.2", "4.0", "4.1"]'), matrix.django) && 'error::DeprecationWarning' || '' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with: {python-version: "${{ matrix.python }}"}
       - run: pip install "Django~=${{ matrix.django }}.0" "coverage[toml]" -e .
+        env: {PYTHONWARNINGS: ""}
       # Django can't start on PyPy while coverage is measuring it.
       - if: startsWith(matrix.python, 'pypy')
-        run: python -W error::DeprecationWarning manage.py test
+        run: python manage.py test
       - if: "!startsWith(matrix.python, 'pypy')"
-        run: python -W error::DeprecationWarning -m coverage run manage.py test && coverage report
+        run: python -m coverage run manage.py test && coverage report
       - run: python manage.py makemigrations --check --dry-run
 
   postgres:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - {python: "3.14", packages: "psycopg[binary]"}
+          - {python: "3.10", packages: "Django~=3.2.0 psycopg2-binary"}
     services:
       postgres:
         image: postgres:17
@@ -52,8 +78,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
-        with: {python-version: "3.14"}
-      - run: pip install "psycopg[binary]" -e .
+        with: {python-version: "${{ matrix.python }}"}
+      - run: pip install ${{ matrix.packages }} -e .
       - run: python manage.py test
         env: {TEST_POSTGRES: localhost}
 

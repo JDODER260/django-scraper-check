@@ -36,6 +36,7 @@ from django.utils import timezone
 from django.utils.crypto import salted_hmac
 
 from . import hopping, rules, site, watch
+from .compat import AT_ONCE, from_the_address
 from .conf import conf
 from .models import HoppingCookie, LastLook, Visit, WatchedAddress, keep
 
@@ -78,7 +79,7 @@ def one_item(path, match):
     """Whether this is the page of one thing (an article, a product), which nobody types by hand."""
     if conf.LEARN_PATHS:
         return path.startswith(tuple(conf.LEARN_PATHS))
-    parts = match.captured_kwargs           # without what urls.py always passes along: path("about/", view, {"page": "about"})
+    parts = from_the_address(match)         # without what urls.py always passes along: path("about/", view, {"page": "about"})
     return bool(match.args or parts) and not any(
         PRIVATE.search(name) or isinstance(value, uuid.UUID) for name, value in parts.items())
 
@@ -174,7 +175,7 @@ def write(using=None):
     while _waiting:
         rows.append(_waiting.popleft())
     if rows:
-        Visit.objects.using(using).bulk_create(rows, batch_size=1000)
+        Visit.objects.using(using).bulk_create(rows, batch_size=AT_ONCE)
     return len(rows)
 
 

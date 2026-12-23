@@ -1,16 +1,17 @@
 """LEARN: what is written down about visits, what is found in them, and who is left alone."""
 import gzip
+import unittest
 from datetime import timedelta
 from io import StringIO
 from unittest import mock
 
+import django
 from asgiref.sync import sync_to_async
 from django.contrib.auth import get_user_model
 from django.core.checks import run_checks
 from django.core.management import CommandError, call_command
 from django.db import DatabaseError
 from django.http import HttpResponse
-from django.test import AsyncRequestFactory
 from django.utils import timezone
 
 from scraper_check import addresses, learning, status, watch
@@ -138,11 +139,14 @@ class WrittenDownTests(LearningCase):
         with mock.patch.object(learning, "_visit", side_effect=RuntimeError), self.assertLogs("scraper_check", "ERROR"):
             self.assertEqual(self.open("/items/a/", browser=NOWHERE).status_code, 200)
 
+    @unittest.skipIf(django.VERSION < (3, 1), "Django has async pages from 3.1 on")
     async def test_async(self):
+        from django.test import AsyncRequestFactory
+
         async def page(request):
             return HttpResponse("page")
 
-        request = AsyncRequestFactory().get("/items/a/", secure=True, headers={
+        request = AsyncRequestFactory().get("/items/a/", secure=True, **{
             "x-real-ip": HOME, "user-agent": CHROME["HTTP_USER_AGENT"], "accept-language": "en", "sec-fetch-mode": "navigate"})
         self.assertEqual((await ScraperCheckMiddleware(page)(request)).status_code, 200)
         self.assertEqual(await sync_to_async(learning.write)(), 1)
@@ -406,7 +410,7 @@ class RecommendedTests(LearningCase):
     def test_the_admin(self):
         self.neighbours()
         learning.look_if_due()
-        self.client.force_login(get_user_model().objects.create_superuser("owner"))
+        self.client.force_login(get_user_model().objects.create_superuser("owner", "", None))
         for page in ("visit/", "lastlook/", f"visit/{Visit.objects.first().pk}/change/", "watchedaddress/status/"):
             self.assertEqual(self.client.get(f"/admin/scraper_check/{page}").status_code, 200, page)
         self.assertEqual(self.client.get("/admin/scraper_check/visit/add/").status_code, 403)

@@ -18,9 +18,10 @@ class WatchedAddressAdmin(admin.ModelAdmin):
     readonly_fields = ("first_seen", "last_seen")
     actions = ["let_them_in"]
 
-    @admin.action(description="Let these in: never ask them")
     def let_them_in(self, request, queryset):
         self.message_user(request, f"{queryset.update(let_in=True)} let in. It takes up to a minute.")
+
+    let_them_in.short_description = "Let these in: never ask them"
 
     def get_urls(self):
         return [path("status/", self.admin_site.admin_view(self.status), name="scraper_check_status"), *super().get_urls()]
@@ -45,13 +46,14 @@ class CheckDayAdmin(admin.ModelAdmin):
     list_filter = ("what",)
     date_hierarchy = "day"
 
-    @admin.display(description="What")
     def why(self, row):
         from .rules import WHY
 
         if row.what.startswith("ok-"):
             return f"Passed, asked for: {WHY.get(row.what[3:], row.what[3:])}"
         return WHY.get(row.what, "Passed the check" if row.what == "passed" else row.what)
+
+    why.short_description = "What"
 
     def has_add_permission(self, request):
         return False

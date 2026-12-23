@@ -1,6 +1,6 @@
 # Set it up
 
-You need Django 4.2 or newer and Python 3.8 or newer (PyPy too). There are no other dependencies.
+You need Django 2.2 or newer and Python 3.8 or newer (PyPy too). There are no other dependencies.
 
 ## 1. Install it
 

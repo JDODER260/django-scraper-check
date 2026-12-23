@@ -125,7 +125,7 @@ class LeftAloneTests(SiteCase):
 
 class AdminAndSettingsTests(SiteCase):
     def test_the_admin_pages(self):
-        self.client.force_login(get_user_model().objects.create_superuser("boss"))
+        self.client.force_login(get_user_model().objects.create_superuser("boss", "", None))
         row = WatchedAddress.objects.create(network=HOME)
         CheckDay.objects.create(day="2026-01-02", what="cloud", times=3)
         self.assertContains(self.open("/admin/scraper_check/watchedaddress/"), HOME)

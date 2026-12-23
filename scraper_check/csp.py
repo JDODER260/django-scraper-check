@@ -1,6 +1,6 @@
 """Letting the check's box through the site's Content-Security-Policy, on the check page only.
 
-It happens by itself with Django's own policy (SECURE_CSP, Django 6.0 on) and with django-csp 4.
+It happens by itself with Django's own policy (SECURE_CSP, Django 6.0 on) and with django-csp 3 and 4.
 Anything else that writes the header can call with_check(policy) when request.asking_if_human.
 """
 from django.conf import settings
@@ -33,6 +33,23 @@ def with_check(policy):
     return changed
 
 
+def _django_csp_3():
+    """django-csp 3's policy, one setting for each part: CSP_SCRIPT_SRC and so on."""
+    if not any(name.endswith("CSPMiddleware") for name in settings.MIDDLEWARE) or hasattr(settings, "CONTENT_SECURITY_POLICY") or hasattr(
+            settings, "CONTENT_SECURITY_POLICY_REPORT_ONLY"):
+        return {}
+    said = {name: getattr(settings, "CSP_" + name.upper().replace("-", "_"), None)
+            for name in ("default-src", "script-src", "script-src-elem", "frame-src", "child-src")}
+    if not hasattr(settings, "CSP_DEFAULT_SRC"):
+        said["default-src"] = ["'self'"]        # what it is when left out
+    return {name: value for name, value in said.items() if value is not None}
+
+
+def _changes(policy):
+    changed = with_check(policy)
+    return {name: changed[name] for name in changed if changed[name] != policy.get(name)}
+
+
 def open_for(response):
     """Tell Django's or django-csp's middleware to use the changed policy for this answer."""
     for setting, note in (("SECURE_CSP", "_csp_config"), ("SECURE_CSP_REPORT_ONLY", "_csp_ro_config")):
@@ -41,8 +58,9 @@ def open_for(response):
     for setting, note in (("CONTENT_SECURITY_POLICY", "_csp_replace"),
                           ("CONTENT_SECURITY_POLICY_REPORT_ONLY", "_csp_replace_ro")):
         if policy := (getattr(settings, setting, None) or {}).get("DIRECTIVES"):
-            changed = with_check(policy)
-            setattr(response, note, {name: changed[name] for name in changed if changed[name] != policy.get(name)})
+            setattr(response, note, _changes(policy))
+    if policy := _django_csp_3():
+        response._csp_replace = _changes(policy)
     return response
 
 
