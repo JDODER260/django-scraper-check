@@ -1,5 +1,28 @@
 # What changed
 
+## 0.3.4
+
+After updating, run `migrate`.
+
+**Fixed**
+
+* the traffic watcher wrote down the last page of a visitor who never keeps cookies, which can be a private link. It keeps the page's
+  pattern in `urls.py` now, and `migrate` takes the old ones out
+* passing the check once kept an address out of the traffic watcher for `KEEP_DAYS`. It is `PASS_HOURS` now, because a
+  program can pay for one pass. Signing in still counts for `KEEP_DAYS`
+* `HOME_COUNTRIES` can be empty. Before, every update of the lists was refused then
+* the daily numbers are right with many threads, and old finds are cleared a few at a time, so no visitor waits for it
+
+**New**
+
+* `CONTACT`: an email address, a phone number or a page, shown on the check page for people who can't do the check
+* `BEHIND_CLOUDFLARE`: set it to `False` if your site isn't, and programs on Cloudflare's servers can't pass for somebody else
+* `manage.py kept_about <address>` shows everything kept about somebody, and `--delete` takes it away
+* `manage.py check` tells you about `"/"` in `EXEMPT_PATHS`, and `ASK_ABROAD` without `HOME_COUNTRIES`
+
+**Said more exactly** in the documentation: link previews from rented servers are asked, and how to change that; the companies' own lists
+mostly come without a licence; the box on the check page does connect to its provider; and what happens when something breaks.
+
 ## 0.3.3
 
 * works on every Django from 2.2 to 6.1. Django itself no longer fixes security holes in its old versions, so upgrade when

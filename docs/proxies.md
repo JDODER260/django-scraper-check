@@ -21,6 +21,9 @@ sees you at. It must be your own internet address.
     The same as nginx. When the connection really comes from Cloudflare, `CF-Connecting-IP` is used. From
     anywhere else that header is made up, and ignored.
 
+    **Not behind Cloudflare?** Set `"BEHIND_CLOUDFLARE": False`. Programs can run on Cloudflare's servers too, and might then
+    say in that header that they are somebody else.
+
 === "A platform or a load balancer"
 
     Heroku, Render, Fly, Railway, an AWS or Google load balancer:
@@ -46,11 +49,12 @@ sees you at. It must be your own internet address.
 
 ## How it is worked out
 
-1. Who connected? If that isn't this server, a private network or one of `TRUSTED_PROXIES`, it is the visitor. Headers
+1. Who connected? (Nobody named: your server listens on a socket file, where only your own proxy gets in, so go on to 2. If
+   programs can reach that server past your proxy, they can type the header themselves.) If that isn't this server, a private network or one of `TRUSTED_PROXIES`, it is the visitor. Headers
    are ignored, because anybody can type them.
 2. Otherwise the header is read **from the right**, past your own proxies, to the first address that isn't one of them.
    Anything further left is only what the visitor typed.
-3. If that is Cloudflare's address, `CF-Connecting-IP` says who the visitor is. If it says one of Cloudflare's own, that is
+3. If that is Cloudflare's address (and `BEHIND_CLOUDFLARE` is on), `CF-Connecting-IP` says who the visitor is. If it says one of Cloudflare's own, that is
    a program running there, and it is asked.
 
 ## Secure connections

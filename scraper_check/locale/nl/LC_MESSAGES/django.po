@@ -31,6 +31,14 @@ msgstr "Zet JavaScript aan om de controle te doen."
 msgid "Seeing this over and over? Cookies need to be on for this site."
 msgstr "Ziet u dit steeds weer? Voor deze site moeten cookies aan staan."
 
+#: scraper_check/templates/scraper_check/human.html
+msgid "Can't do this check?"
+msgstr "Kunt u deze controle niet doen?"
+
+#: scraper_check/templates/scraper_check/human.html
+msgid "Contact us"
+msgstr "Neem contact met ons op"
+
 #: scraper_check/views.py
 msgid ""
 "The check didn't finish. Wait for the green tick, then press the button "

@@ -2,9 +2,9 @@
 
 An **"Are you human?" page for the visitors who look like scrapers**, and only for them.
 
-Most people never see it. A visitor who does ticks a box once and isn't asked again for 12 hours. **Nobody is ever
-blocked**, so a real person behind a VPN can always go on. Your site doesn't have to be behind Cloudflare, and there is
-nothing to install but Django.
+Most people never see it. A visitor who does ticks a box once and isn't asked again for 12 hours. **No address is ever
+blocked**: everybody gets the check instead, so a real person behind a VPN can go on. Your site doesn't have to be behind
+Cloudflare.
 
 ```
 pip install django-scraper-check
@@ -18,10 +18,10 @@ pip install django-scraper-check
 | | |
 | --- | --- |
 | **It asks, it doesn't block** | Lists of addresses are never quite right. A person on a wrong one loses three seconds, not your site. |
-| **It leaves the right ones alone** | Google and Bing (by address, not by name), uptime monitors, link previews, your API, people signed in. |
+| **It leaves the right ones alone** | Google and Bing (by address, not by name), uptime monitors, your API, people signed in. [Link previews](how-it-works.md#link-previews-and-other-search-engines), mostly. |
 | **When it breaks, people get in** | No keys, no lists, a cache or a provider that is down: the page is shown as if there were no check. |
-| **It says nothing to anybody** | The lists are looked up on your own server. No visitor's address is sent anywhere to do it. |
-| **The lists are free to use** | Everything that is on by default is public domain, MIT, or published by the company it is about. [See them all](lists.md). |
+| **Your server tells nobody** | The lists are looked up on your own server. Only whoever is asked meets the provider of the box. |
+| **The lists have clear terms** | Everything that is on by default is public domain, MIT, or published by the company it is about for telling its addresses apart. [See them all](lists.md). |
 
 ## It learns
 

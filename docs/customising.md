@@ -4,7 +4,8 @@
 
 Copy
 [`human.html`](https://github.com/JDODER260/django-scraper-check/blob/main/scraper_check/templates/scraper_check/human.html)
-into your templates, change what you like, and name it in `TEMPLATE`. Keep the form with its hidden fields and the box. Keep
+into your templates, change what you like, and name it in `TEMPLATE`. Keep the form with its hidden fields and the box. `contact`
+holds [`CONTACT`](settings.md#contact): show it, for who can't do the check. Keep
 the words short and kind, too: some of the people who see it are your customers.
 
 The page comes in English, German, Spanish, French, Dutch and Brazilian Portuguese, by the visitor's language if your site

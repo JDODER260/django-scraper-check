@@ -274,7 +274,11 @@ def trace(request, header):
     When that address is Cloudflare's, the visitor is the one Cloudflare names in
     CF-Connecting-IP; from anywhere else that header is made up and ignored. If it names one
     of Cloudflare's own, that is a program running there. If it names nobody, nobody is
-    judged: that would be judging everybody at once. Unless the address is in ASK_IPS.
+    judged: that would be judging everybody at once. Unless the address is in ASK_IPS. With
+    BEHIND_CLOUDFLARE off, an address of Cloudflare's is itself the visitor.
+
+    No REMOTE_ADDR at all is a server listening on a socket file (gunicorn or uvicorn behind
+    nginx): only this machine's own proxy gets in there, so its header is read.
     """
     address = parse(request.META.get("REMOTE_ADDR"))
     how = "the connection itself"
@@ -292,7 +296,7 @@ def trace(request, header):
         return address, f"{how}: this server or a private network"
     if among(conf.TRUSTED_PROXIES, address):
         return None, "one of TRUSTED_PROXIES, which didn't say who it is"
-    if is_cloudflare(address):
+    if conf.BEHIND_CLOUDFLARE and is_cloudflare(address):
         edge, address = address, parse(request.META.get("HTTP_CF_CONNECTING_IP"))
         if address is None or is_local(address):
             if among(conf.ASK_IPS, edge):

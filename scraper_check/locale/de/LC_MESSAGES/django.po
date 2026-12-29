@@ -33,6 +33,14 @@ msgstr ""
 "Sehen Sie das immer wieder? Für diese Website müssen Cookies "
 "eingeschaltet sein."
 
+#: scraper_check/templates/scraper_check/human.html
+msgid "Can't do this check?"
+msgstr "Sie können diese Prüfung nicht machen?"
+
+#: scraper_check/templates/scraper_check/human.html
+msgid "Contact us"
+msgstr "Kontaktieren Sie uns"
+
 #: scraper_check/views.py
 msgid ""
 "The check didn't finish. Wait for the green tick, then press the button "

@@ -31,6 +31,16 @@
 Apple's Private Relay and Cloudflare's WARP carry ordinary people, so they aren't counted as rented servers or VPNs. If you want
 more VPNs asked, the relay and much of WARP too, switch on the [X4BNet VPN list](lists.md#off-until-you-ask-for-them).
 
+### Link previews and other search engines
+
+The previews that chat programs and social networks make, and smaller search engines, say honestly who they are. So they are never asked
+for missing a browser's headers, for keeping no cookies, or for going straight to a page. But a name is no proof: a scraper
+can call itself `Slackbot` too. So **one that comes from a rented server is asked like everybody there**, and its preview then stays
+empty. Two ways to change that:
+
+* by address, if the company publishes them. This is the safe one: an [extra list](lists.md#your-own-lists) with the group `search`
+* by name: `"ALLOW_NAMES": ["Slackbot", "Discordbot"]`. Every program that types that name gets in too, so name only the ones you need
+
 ## What happens then
 
 The visitor gets a small page with a box to tick, in place of the one they asked for (status 403 and `noindex`, so no search
@@ -38,6 +48,14 @@ engine keeps it). They tick it and land on the page they wanted. That is kept in
 
 For a visitor who isn't asked, all this costs well under a millisecond: the lists are packed numbers in memory, shared by
 nobody and looked up by halving.
+
+## When something breaks, people get in
+
+This is on purpose: a check that is down must not take your site with it. No keys, no lists, a cache that is down, a provider
+that doesn't answer, a wrong `SECRET_KEY`: each time the page is shown, or whoever presses the button goes on. The log says so, and so does
+the admin's *Is it working?* page for the keys and lists. So this keeps copying down. It is no lock: never put it in place of a password.
+
+Use **a pair of keys for each site**. With one pair for several, an answer given on one of them is good on the others.
 
 ## The traffic watcher
 
@@ -47,5 +65,5 @@ nobody and looked up by halving.
 
 * **Your own visits.** With [`LEARN`](learning.md) it also finds scrapers that spread over neighbouring addresses.
 
-What it finds is asked until 30 days after it was last seen. An address where somebody signed in or passed the check is
-never watched. Finds are in the admin, where you can let one in for good.
+What it finds is asked until 30 days after it was last seen. An address isn't watched for `KEEP_DAYS` after somebody signed in
+there, or for `PASS_HOURS` after somebody passed the check: a program can pay to have that done. Finds are in the admin, where you can let one in for good.

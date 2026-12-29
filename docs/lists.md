@@ -5,40 +5,41 @@ copy, and tells nobody.
 
 ## On by default
 
-Everything here may be used by anybody, companies too: it is in the public domain, under the MIT licence, or published by
-the company itself so that others can tell its addresses apart. A test in the package keeps it that way.
+Everything here is in the public domain, under the MIT licence, or published by the company itself so that others can tell its
+addresses apart. A test in the package keeps it that way. That last kind mostly comes without a licence of its own: it is made
+for this use, but the company's own terms are what count. Leave one out with `LISTS_OFF` if they don't suit you.
 
 <!-- table: on -->
 | List | For | Terms |
 | --- | --- | --- |
-| Googlebot | search | Published by the company itself, for telling its addresses apart |
-| Google special crawlers | search | Published by the company itself, for telling its addresses apart |
-| Bingbot | search | Published by the company itself, for telling its addresses apart |
-| Applebot | search | Published by the company itself, for telling its addresses apart |
-| DuckDuckBot | search | Published by the company itself, for telling its addresses apart |
-| UptimeRobot | monitors | Published by the company itself, for telling its addresses apart |
-| Pingdom IPv4 | monitors | Published by the company itself, for telling its addresses apart |
-| Pingdom IPv6 | monitors | Published by the company itself, for telling its addresses apart |
-| StatusCake | monitors | Published by the company itself, for telling its addresses apart |
-| Cloudflare IPv4 | cloudflare | Published by the company itself, for telling its addresses apart |
-| Cloudflare IPv6 | cloudflare | Published by the company itself, for telling its addresses apart |
+| Googlebot | search | Published by the company itself, for telling its addresses apart; its own terms apply |
+| Google special crawlers | search | Published by the company itself, for telling its addresses apart; its own terms apply |
+| Bingbot | search | Published by the company itself, for telling its addresses apart; its own terms apply |
+| Applebot | search | Published by the company itself, for telling its addresses apart; its own terms apply |
+| DuckDuckBot | search | Published by the company itself, for telling its addresses apart; its own terms apply |
+| UptimeRobot | monitors | Published by the company itself, for telling its addresses apart; its own terms apply |
+| Pingdom IPv4 | monitors | Published by the company itself, for telling its addresses apart; its own terms apply |
+| Pingdom IPv6 | monitors | Published by the company itself, for telling its addresses apart; its own terms apply |
+| StatusCake | monitors | Published by the company itself, for telling its addresses apart; its own terms apply |
+| Cloudflare IPv4 | cloudflare | Published by the company itself, for telling its addresses apart; its own terms apply |
+| Cloudflare IPv6 | cloudflare | Published by the company itself, for telling its addresses apart; its own terms apply |
 | iCloud Private Relay | relay | [Published by Apple, for telling its relay's addresses apart](https://developer.apple.com/icloud/prepare-your-network-for-icloud-private-relay/) |
-| Amazon AWS | cloud | Published by the company itself, for telling its addresses apart |
-| Google Cloud | cloud | Published by the company itself, for telling its addresses apart |
-| Oracle Cloud | cloud | Published by the company itself, for telling its addresses apart |
-| DigitalOcean | cloud | Published by the company itself, for telling its addresses apart |
-| Linode / Akamai | cloud | Published by the company itself, for telling its addresses apart |
+| Amazon AWS | cloud | Published by the company itself, for telling its addresses apart; its own terms apply |
+| Google Cloud | cloud | Published by the company itself, for telling its addresses apart; its own terms apply |
+| Oracle Cloud | cloud | Published by the company itself, for telling its addresses apart; its own terms apply |
+| DigitalOcean | cloud | Published by the company itself, for telling its addresses apart; its own terms apply |
+| Linode / Akamai | cloud | Published by the company itself, for telling its addresses apart; its own terms apply |
 | Hosting companies IPv4 | cloud | [Public domain (PDDL 1.0)](https://opendatacommons.org/licenses/pddl/1-0/) |
 | Hosting companies IPv6 | cloud | [Public domain (PDDL 1.0)](https://opendatacommons.org/licenses/pddl/1-0/) |
-| GPTBot | scrapers | Published by the company itself, for telling its addresses apart |
-| OpenAI search | scrapers | Published by the company itself, for telling its addresses apart |
-| ChatGPT | scrapers | Published by the company itself, for telling its addresses apart |
-| Anthropic | scrapers | Published by the company itself, for telling its addresses apart |
-| Perplexity | scrapers | Published by the company itself, for telling its addresses apart |
-| Perplexity user | scrapers | Published by the company itself, for telling its addresses apart |
-| Mistral | scrapers | Published by the company itself, for telling its addresses apart |
-| Common Crawl | scrapers | Published by the company itself, for telling its addresses apart |
-| Ahrefs | scrapers | Published by the company itself, for telling its addresses apart |
+| GPTBot | scrapers | Published by the company itself, for telling its addresses apart; its own terms apply |
+| OpenAI search | scrapers | Published by the company itself, for telling its addresses apart; its own terms apply |
+| ChatGPT | scrapers | Published by the company itself, for telling its addresses apart; its own terms apply |
+| Anthropic | scrapers | Published by the company itself, for telling its addresses apart; its own terms apply |
+| Perplexity | scrapers | Published by the company itself, for telling its addresses apart; its own terms apply |
+| Perplexity user | scrapers | Published by the company itself, for telling its addresses apart; its own terms apply |
+| Mistral | scrapers | Published by the company itself, for telling its addresses apart; its own terms apply |
+| Common Crawl | scrapers | Published by the company itself, for telling its addresses apart; its own terms apply |
+| Ahrefs | scrapers | Published by the company itself, for telling its addresses apart; its own terms apply |
 | Avastel (last day) | scrapers | [MIT](https://github.com/antoinevastel/avastel-bot-ips-lists#-license) |
 | Avastel ranges (8 days) | scrapers | [MIT](https://github.com/antoinevastel/avastel-bot-ips-lists#-license) |
 | VPN companies IPv4 | vpn | [Public domain (PDDL 1.0)](https://opendatacommons.org/licenses/pddl/1-0/) |

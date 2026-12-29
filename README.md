@@ -6,8 +6,8 @@
 
 An **"Are you human?" page for the visitors who look like scrapers and AI crawlers**, and only for them.
 
-Most people never see it. A visitor who does ticks a box once and isn't asked again for 12 hours. **Nobody is ever
-blocked**, so a real person behind a VPN can always go on. Your site doesn't have to be behind Cloudflare.
+Most people never see it. A visitor who does ticks a box once and isn't asked again for 12 hours. **No address is ever
+blocked**: everybody gets the check instead, so a real person behind a VPN can go on. Your site doesn't have to be behind Cloudflare.
 
 **[Read the documentation](https://jdoder260.github.io/django-scraper-check/)**
 
@@ -77,10 +77,14 @@ site. It can start with what your web server's log already holds:
 
 ## Good to know
 
-* Django 2.2 or newer, Python 3.8 or newer (PyPy too), WSGI or ASGI. No other dependencies.
-* **It sends nothing about your visitors to anybody.** The lists are looked up on your own server.
-* **The lists are free to use**, for companies too: on by default are only ones in the public domain, under MIT, or published
-  by the company they are about. The package itself contains none. [All of them, with their terms](https://jdoder260.github.io/django-scraper-check/lists/).
+* Django 2.2 or newer, Python 3.8 or newer (PyPy too), WSGI or ASGI. The only other
+  dependency is asgiref, which Django 3.0 and newer bring along anyway.
+* **Your server sends nothing about your visitors to anybody.** The lists are looked up on your own server. Only whoever is asked
+  meets the provider: the box comes from Cloudflare, hCaptcha or Google, who then see that visitor's address and browser.
+* **The lists that are on by default** are in the public domain, under MIT, or published by the company they are about so that
+  others can tell its addresses apart. That last kind mostly has no licence beside it. The package itself contains none. [All of them, with their terms](https://jdoder260.github.io/django-scraper-check/lists/).
+* The check needs JavaScript and cookies, and a few people can't do it at all. Set
+  [`CONTACT`](https://jdoder260.github.io/django-scraper-check/settings/#contact), so that they can reach you.
 * A scraper that runs a real browser on a home connection and reads slowly gets in, and so does one with a new connection in a
   different place for every page. This makes copying a whole site slow and
   dear, not impossible.

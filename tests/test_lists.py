@@ -81,6 +81,13 @@ class UpdateTests(UpdateCase):
             self.assertFalse(addresses.abroad(addresses.parse("51.2.1.1")))
             self.assertTrue(addresses.abroad(addresses.parse(HOME)))
 
+    def test_no_home_country(self):
+        with self.switch(HOME_COUNTRIES=[], ASK_ABROAD=True):
+            self.assertNotIn("Countries IPv4", self.run_it())
+            addresses.forget()
+            self.assertTrue(addresses.ready())
+            self.assertFalse(addresses.abroad(addresses.parse(HOME)))
+
     def test_nowhere_to_save_them(self):
         with self.switch(LISTS_FILE=""), self.assertRaises(CommandError):
             self.run_it()

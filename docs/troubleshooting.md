@@ -51,5 +51,9 @@ It isn't: the check is sent with `no-store` and status 403. But a cache that ign
 | `scraper_check.W003` | a cache that keeps nothing (with `--deploy`) |
 | `scraper_check.W004` | `ONLY_WATCH` is still on (with `--deploy`) |
 | `scraper_check.W005` | `LEARN` is on with SQLite: fine for a small site only |
+| `scraper_check.W006` | `"/"` in `EXEMPT_PATHS`: every address begins with it, so nobody is asked |
+| `scraper_check.W007` | `ASK_ABROAD` is on, but `HOME_COUNTRIES` is empty |
+| `scraper_check.W008` | `CONTACT` isn't an email address, a phone number or a page |
+| `scraper_check.I003` | the check page doesn't say how to reach you: set [`CONTACT`](settings.md#contact) (with `--deploy`) |
 | `scraper_check.I002` | every worker counts for itself: fine with one worker (with `--deploy`) |
 | `scraper_check.I001` | your database can carry [`LEARN`](learning.md), so it's recommended. Set it to `True` or `False` and this goes away |

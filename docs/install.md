@@ -1,6 +1,7 @@
 # Set it up
 
-You need Django 2.2 or newer and Python 3.8 or newer (PyPy too). There are no other dependencies.
+You need Django 2.2 or newer and Python 3.8 or newer (PyPy too). The only other dependency is asgiref, which
+Django 3.0 and newer bring along anyway.
 
 ## 1. Install it
 
@@ -60,6 +61,8 @@ every address that isn't a page somebody opens in a browser in `EXEMPT_PATHS`. F
 and WebSockets don't pass through Django's middleware.
 
 If your server opens its own site by name (a deploy check, say), put its public address in `ALLOW_IPS`.
+
+A few people can't do the check: tell them how to reach you with [`CONTACT`](settings.md#contact).
 
 ## 6. Let it learn
 

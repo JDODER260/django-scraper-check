@@ -32,6 +32,11 @@ Default `False`. `True` counts and logs who would be asked, and asks nobody. For
 ### `TEMPLATE`
 Default `"scraper_check/human.html"`. [Your own page](customising.md#your-own-page).
 
+### `CONTACT`
+Default `""`. How to reach you, for somebody who can't do the check: an email address, a phone number, or a page such as
+`"/contact/"`. The check page then says *Can't do this check?* with a link. A page of your own site named here is never asked.
+**Set it**: [some people can't get past any check](legal.md#people-who-cant-do-the-check).
+
 ## Who the visitor is
 
 ### `ADDRESS_HEADER`
@@ -41,6 +46,10 @@ Default `""`. The header your proxy writes the visitor's address in, the way Dja
 ### `TRUSTED_PROXIES`
 Default `[]`. Addresses or networks of proxies of yours that reach the site from a public address. Private ones are known
 already.
+
+### `BEHIND_CLOUDFLARE`
+Default `True`: a connection from Cloudflare is a visitor of theirs, whom they name in `CF-Connecting-IP`. `False`, if your site
+isn't behind Cloudflare: whoever comes from there is a program on its servers, and is asked.
 
 ### `SIGNED_IN`
 Default `"scraper_check.site.is_authenticated"`. The dotted path of a function that takes the request and says whether this
@@ -70,14 +79,16 @@ type a name, so pick one nobody would guess.
 Default `[]`. Parts of a User-Agent that are always asked, besides the ones the package knows.
 
 ### `EXEMPT_PATHS`
-Default `[]`. Beginnings of addresses that are never asked: `["/api/", "/webhooks/", "/feed/"]`.
+Default `[]`. Beginnings of addresses that are never asked: `["/api/", "/webhooks/", "/feed/"]`. Not `"/"`: everything begins
+with that.
 
 ### `ASK_ABROAD`
 Default `False`. `True` also asks everybody from outside `HOME_COUNTRIES`. For a business that only serves one country.
 [Think of the law](legal.md#asking-by-country) before you do.
 
 ### `HOME_COUNTRIES`
-Default `["US"]`. Two-letter codes. Run `update_address_lists` after changing it.
+Default `["US"]`. Two-letter codes. Run `update_address_lists` after changing it. `[]` if you don't need it: the lists
+of countries are then not downloaded.
 
 ### `ASK_STRAIGHT_TO`
 Default `[]`. Beginnings of addresses where a visitor is asked at once if they come from nowhere: no page before it, and no
@@ -130,7 +141,7 @@ Default `{}`. [Lists of your own](lists.md#your-own-lists).
 ### `LEARN`
 Default `False`. `True`: also find scrapers in the site's own visits, and (with `VISITOR_COOKIE`) one cookie on many
 connections. Recommended with PostgreSQL, MySQL and Oracle, not with
-SQLite on a busy site. Run `migrate` first.
+SQLite on a busy site. Run `migrate` first. With `VISITOR_COOKIE`, each new visitor means a row in the database.
 
 ### `LEARN_DAYS`
 Default `7`. How many days of visits are kept and looked through.
@@ -158,6 +169,9 @@ SCRAPER_CHECK = {"CACHE": "scrapers", ...}
 Each worker process counts for itself in an in-memory cache. With
 three workers, 60 pages a minute is really about 180, and a program without cookies is noticed later. For exact limits use a
 cache they share: Redis, Memcached, or Django's file or database cache.
+
+Every different page an address opens is one entry for an hour, so a flood of visitors fills the cache: another reason to
+give it one of its own, with a limit.
 
 ### `KEEP_DAYS`
 Default `30`. How long an address the traffic watcher caught is kept after it was last seen.

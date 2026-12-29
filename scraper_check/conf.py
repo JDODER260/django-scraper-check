@@ -26,6 +26,9 @@ DEFAULTS = {
     "ADDRESS_HEADER": "",
     # Proxies of yours with public addresses (a load balancer, a CDN). Private ones needn't be here.
     "TRUSTED_PROXIES": [],
+    # False = Cloudflare isn't in front of this site, so whoever comes from there is a program on its servers,
+    # and the header it names visitors in (CF-Connecting-IP) is made up.
+    "BEHIND_CLOUDFLARE": True,
     # True = count and log who would be asked, but show the check to nobody.
     "ONLY_WATCH": False,
     # True = also ask everybody from outside HOME_COUNTRIES. Update the lists after changing those.
@@ -64,6 +67,8 @@ DEFAULTS = {
     # Called with the request: True for people who are never asked.
     "SIGNED_IN": "scraper_check.site.is_authenticated",
     "TEMPLATE": "scraper_check/human.html",
+    # For who can't do the check: an email address, a phone number, or a page ("/contact/", never asked). Shown on the check page.
+    "CONTACT": "",
 }
 
 

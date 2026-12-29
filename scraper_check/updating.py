@@ -83,7 +83,7 @@ def refuse_odd(groups):
 
     usa = "US" in {code.upper() for code in conf.HOME_COUNTRIES}     # the one whose size is known here
     wrong = [name for name, bad in {
-        "home countries": not size("home") or (usa and (size("home") < 1_200_000_000 or len(groups["home"][6]) < 10_000)),
+        "home countries": conf.HOME_COUNTRIES and (not size("home") or usa and (size("home") < 1_200_000_000 or len(groups["home"][6]) < 10_000)),
         "cloud": len(groups["cloud"][4]) < 1000,
         "search": not groups["search"][4],
     }.items() if bad]

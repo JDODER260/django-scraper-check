@@ -1,8 +1,12 @@
 """The rules: who is asked, who never is, and whose address it goes by."""
+import threading
 from datetime import timedelta
+from importlib import import_module
 from unittest import mock
 
+from django.apps import apps
 from django.core.exceptions import ValidationError
+from django.db import connection
 from django.test import RequestFactory, SimpleTestCase, TestCase
 from django.utils import timezone
 
@@ -88,6 +92,13 @@ class WhoIsAskedTests(RulesCase):
     def test_only_the_name_of_googlebot_is_not_enough(self):
         self.assertEqual(self.why(CLOUD, HTTP_USER_AGENT="Mozilla/5.0 (compatible; Googlebot/2.1)"), "cloud")
 
+    def test_link_previews_by_name_only_where_you_say_so(self):
+        slack = "Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)"
+        self.assertEqual(self.why(CLOUD, HTTP_USER_AGENT=slack), "cloud")
+        self.assertIsNone(self.why(HOME, HTTP_USER_AGENT=slack))
+        with self.switch(ALLOW_NAMES=["Slackbot"]):
+            self.assertIsNone(self.why(CLOUD, HTTP_USER_AGENT=slack))
+
     def test_the_servers_own_health_check(self):
         request = RequestFactory().get("/", REMOTE_ADDR="127.0.0.1", HTTP_USER_AGENT="curl/8.5.0", secure=True)
         self.assertIsNone(rules.why(request))
@@ -138,6 +149,19 @@ class WhoseAddressTests(RulesCase):
             self.assertEqual(self.why("2a06:98c0:3600::103"), "scraper")
             self.assertIsNone(self.why(CLOUDFLARE))
             self.assertIsNone(self.why(CLOUDFLARE, HTTP_CF_CONNECTING_IP=HOME))
+
+    def test_a_site_that_is_not_behind_cloudflare(self):
+        with self.switch(BEHIND_CLOUDFLARE=False):
+            self.assertEqual(self.why(CLOUDFLARE, HTTP_CF_CONNECTING_IP=HOME), "cloud")     # it says it is somebody else
+            self.assertEqual(self.why(CLOUDFLARE), "cloud")
+            self.assertIsNone(self.why(HOME))
+
+    def test_a_server_on_a_socket_file_has_no_address_of_its_own(self):
+        """gunicorn says "" there, and uvicorn nothing: only the proxy can be on the other end."""
+        for request in (self.request(CLOUD, REMOTE_ADDR=""), self.request(CLOUD)):
+            if request.META["REMOTE_ADDR"]:
+                del request.META["REMOTE_ADDR"]
+            self.assertEqual(rules.why(request), "cloud")
 
     def test_cloudflare_is_never_judged_for_somebody_it_does_not_name(self):
         for made_up in (None, "", "nonsense", "10.0.0.1"):
@@ -212,7 +236,20 @@ class TrafficWatcherTests(RulesCase):
                 answers.append(self.why(path=f"/p/{i}/", cookie=False))
                 clock[0] += 200
         self.assertEqual(answers, [None] * (watch.MANY - 1) + ["watcher"])
-        self.assertEqual(WatchedAddress.objects.get().reason, "nocookie")
+        row = WatchedAddress.objects.get()
+        self.assertEqual((row.reason, row.detail), ("nocookie", f"{watch.MANY} visits, last to /^.*$"))
+
+    def test_the_last_page_is_kept_as_its_pattern(self):
+        """Its own address can be a private link."""
+        self.assertEqual(watch._pattern("/mail/a-secret-token/"), "/mail/<token>/")
+        self.assertEqual(watch._pattern("/mail/a-secret-token/", "tests.no_urls"), "a page that isn't there")
+
+    def test_the_old_ones_are_taken_out(self):
+        shorten = import_module("scraper_check.migrations.0004_no_page_addresses").shorten
+        WatchedAddress.objects.create(network=HOME, reason="nocookie", detail="6 visits, last /mail/a-secret-token/")
+        WatchedAddress.objects.create(network=SCRAPER, reason="hidden", detail="/.env")
+        shorten(apps, mock.Mock(connection=connection))
+        self.assertEqual({row.detail for row in WatchedAddress.objects.all()}, {"6 visits", "/.env"})
 
     def test_a_class_arriving_together_is_not_that(self):
         for i in range(watch.MANY * 3):
@@ -252,6 +289,39 @@ class TrafficWatcherTests(RulesCase):
         self.why(SCRAPER, path="/.env")
         rules.gave_pass(self.request(SCRAPER))
         self.assertFalse(WatchedAddress.objects.exists())
+
+    def test_a_pass_counts_for_hours_and_a_sign_in_for_days(self):
+        """A program can pay for one pass."""
+        with mock.patch.object(watch, "cache") as cache:
+            watch.is_a_person(addresses.parse(HOME), signed_in=True)
+            watch.is_a_person(addresses.parse(HOME))
+        self.assertEqual([call.args[2] for call in cache.set.call_args_list], [30 * 86400, 12 * 3600])
+        self.assertNotEqual(*[call.args[0] for call in cache.set.call_args_list])       # one never shortens the other
+        rules.gave_pass(self.request())
+        self.why(path="/.env")
+        self.assertFalse(WatchedAddress.objects.exists())
+        watch.cache.delete(watch._person_key(addresses.parse(HOME)) + ":passed")        # hours later
+        self.why(path="/.env")
+        self.assertTrue(WatchedAddress.objects.exists())
+
+    def test_old_finds_go_a_few_at_a_time(self):
+        for i in range(5):
+            WatchedAddress.objects.create(network=f"8.9.9.{i}", until=timezone.now() - timedelta(minutes=1))
+        with mock.patch.object(watch, "AT_ONCE", 3):
+            left = []
+            for _ in range(2):
+                watch.read_again()
+                self.why()
+                left.append(WatchedAddress.objects.count())
+        self.assertEqual(left, [2, 0])
+
+    def test_many_threads_counting(self):
+        threads = [threading.Thread(target=lambda: [watch.tally("cloud") for _ in range(2000)]) for _ in range(8)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        self.assertEqual(watch._tally, {"cloud": 16000})
 
     def test_the_owner_can_let_one_in_or_add_one(self):
         WatchedAddress.objects.create(network=SCRAPER, let_in=True)

@@ -34,6 +34,14 @@ msgstr ""
 "¿Le aparece esto una y otra vez? Las cookies deben estar activadas para "
 "este sitio."
 
+#: scraper_check/templates/scraper_check/human.html
+msgid "Can't do this check?"
+msgstr "¿No puede hacer esta comprobación?"
+
+#: scraper_check/templates/scraper_check/human.html
+msgid "Contact us"
+msgstr "Contáctenos"
+
 #: scraper_check/views.py
 msgid ""
 "The check didn't finish. Wait for the green tick, then press the button "

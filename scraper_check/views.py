@@ -4,7 +4,7 @@ from django.utils.cache import add_never_cache_headers
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
-from . import csp, passes, providers, rules
+from . import csp, passes, providers, rules, site
 from .compat import url_has_allowed_host_and_scheme
 from .conf import conf
 
@@ -14,7 +14,7 @@ def page(request, next_url, error="", status=403, why=""):
     request.asking_if_human = True          # for a site that writes its content policy itself
     response = render(request, conf.TEMPLATE, {
         "next": next_url, "error": error, "why": why, "site_key": conf.SITE_KEY,
-        "provider": providers.provider(), "nonce": csp.nonce(request)}, status=status)
+        "provider": providers.provider(), "contact": site.contact(), "nonce": csp.nonce(request)}, status=status)
     response["X-Robots-Tag"] = "noindex, nofollow"
     add_never_cache_headers(response)
     response._has_been_logged = True        # it isn't an error, so Django needn't log it as one

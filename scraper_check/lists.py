@@ -1,9 +1,10 @@
 """Where the address lists come from, and on what terms.
 
 This package contains no lists: your server downloads them from the people who make them. The
-ones that are on by default are published for exactly this use by the companies they are about,
-in the public domain, or under the MIT licence. The ones that are off have terms you must read
-yourself first (no commercial use, say); name them in LISTS_ON if they suit you.
+ones that are on by default are in the public domain, under the MIT licence, or published by the
+companies they are about so that others can tell their addresses apart (mostly with no licence
+beside them). The ones that are off have terms you must read yourself first (no commercial use,
+say); name them in LISTS_ON if they suit you.
 
 Groups: "search" (let through), "monitors" (uptime monitors, let through), "cloudflare" (its
 edge), "relay" (people behind it change address by themselves), "cloud" (rented servers),
@@ -77,7 +78,7 @@ class Source(NamedTuple):
     group: str
     url: str
     read: object = lines
-    terms: str = "Published by the company itself, for telling its addresses apart"
+    terms: str = "Published by the company itself, for telling its addresses apart; its own terms apply"
     terms_url: str = ""
     on: bool = True
     needed: bool = False
@@ -175,7 +176,8 @@ def problems():
 def wanted():
     """The lists this site uses, by name."""
     found = {name: source for name, source in SOURCES.items()
-             if (source.on or name in conf.LISTS_ON) and (source.needed or name not in conf.LISTS_OFF)}
+             if (source.on or name in conf.LISTS_ON) and (source.needed or name not in conf.LISTS_OFF)
+             and (source.group != "home" or conf.HOME_COUNTRIES)}
     for name, extra in conf.EXTRA_LISTS.items():
         found[name] = Source(extra["group"], extra["url"], FORMATS[extra.get("format", "lines")], terms="Your own")
     return found

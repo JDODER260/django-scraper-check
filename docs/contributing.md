@@ -45,12 +45,12 @@ week of the merge, everybody else with the next release.
 ## A list
 
 [Suggest one](https://github.com/JDODER260/django-scraper-check/issues/new?template=new-list.yml). To be on by default it
-must be free for everybody, companies too, and say so in writing. "It's on the internet" is not a licence.
+must be free for everybody, companies too, and say so in writing, or be published by the company it is about, for this. "It's on the internet" is not a licence.
 
 ## A language
 
-Copy `scraper_check/locale/de` to your language's code, translate the six sentences in `django.po`, and run
-`python tools/translations.py`. If you'd rather not, paste the six sentences in an issue.
+Copy `scraper_check/locale/de` to your language's code, translate the eight sentences in `django.po`, and run
+`python tools/translations.py`. If you'd rather not, paste the eight sentences in an issue.
 
 ## Code
 
@@ -70,9 +70,9 @@ Turnstile's test keys.
 
 What we go by:
 
-* **It never blocks**, and when something breaks, people get in.
-* **It sends nothing** about a site or its visitors to anybody.
-* **No dependencies** but Django.
+* **It never blocks an address**, it only asks, and when something breaks, people get in.
+* **The server sends nothing** about a site or its visitors to anybody.
+* **No dependencies** but Django and its asgiref.
 * Plain words, in the pages and in the code.
 * A bug comes with a test that fails without the fix.
 

@@ -126,7 +126,7 @@ def _reason(request, address):
     if request.is_secure() and not_a_browser(request):      # browsers send those headers over https only
         return "browser"
     if conf.VISITOR_COOKIE and not honest and watch.never_keeps_cookies(
-            address, conf.VISITOR_COOKIE in request.COOKIES, request.path):
+            address, conf.VISITOR_COOKIE in request.COOKIES, request.path_info, getattr(request, "urlconf", None)):
         return "watcher"
     if not honest and from_nowhere(request) and straight_to(request.path, request.COOKIES):
         return "direct"

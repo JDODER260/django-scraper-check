@@ -7,19 +7,22 @@
 With LEARN on, learning.py finds more, from many visits together.
 
 What it finds is a WatchedAddress: the check page for KEEP_DAYS after it was last seen, never a
-block. Nobody is watched where somebody signed in or passed the check lately, and an address
-marked "let in" is never asked. Old finds are cleared by themselves.
+block. Nobody is watched where somebody signed in in the last KEEP_DAYS or passed the check in the
+last PASS_HOURS (a program can pay for that), and an address marked "let in" is never asked. Old finds are cleared by themselves.
 """
 import ipaddress
 import logging
 import re
+import threading
 import time
 from datetime import timedelta
 
 from django.core.cache import caches
 from django.db import DatabaseError, models
+from django.urls import Resolver404, resolve
 from django.utils import timezone
 
+from .compat import AT_ONCE
 from .conf import conf
 from .models import CheckDay, WatchedAddress, keep
 
@@ -50,6 +53,7 @@ _watched = {}               # network -> (let_in, until, last_seen)
 _read = None
 _cleaned = None
 _tally = {}                 # reason -> checks shown since the last write, once a minute
+_tally_lock = threading.Lock()
 
 
 def name(address):
@@ -73,8 +77,10 @@ def _table():
         _read = now
         try:
             if _cleaned is None or now - _cleaned > DAY:
-                _cleaned = now
-                WatchedAddress.objects.filter(let_in=False, until__lt=timezone.now()).delete()
+                # Some at a time, because a visitor is waiting for this. More than that: the rest in a minute.
+                old = list(WatchedAddress.objects.filter(let_in=False, until__lt=timezone.now()).values_list("pk", flat=True)[:AT_ONCE])
+                _cleaned = now if len(old) < AT_ONCE else None
+                WatchedAddress.objects.filter(pk__in=old).delete()
                 CheckDay.objects.filter(day__lt=timezone.now().date() - timedelta(days=366)).delete()
             _write_tally()
             _watched = {row[0]: row[1:] for row in WatchedAddress.objects.values_list(
@@ -110,12 +116,15 @@ def read_again():
 
 
 def is_a_person(address, signed_in=False):
-    """Somebody signed in or passed the check here: never watched, and not any more."""
+    """Somebody signed in or passed the check here: not watched any more, and not again for a while."""
     from . import learning
 
     learning.person(address, signed_in)
     try:
-        cache.set(_person_key(address), 1, int(keep().total_seconds()))
+        if signed_in:
+            cache.set(_person_key(address), 1, int(keep().total_seconds()))
+        else:       # under a name of its own, so that it never shortens the other
+            cache.set(_person_key(address) + ":passed", 1, int(conf.PASS_HOURS * 3600))
         if name(address) in _watched:
             WatchedAddress.objects.filter(network=name(address), let_in=False).exclude(
                 reason=WatchedAddress.Reason.BY_HAND).delete()
@@ -126,7 +135,7 @@ def is_a_person(address, signed_in=False):
 
 def catch(address, reason, detail=""):
     """Watch this address from now on. True if it is watched."""
-    if cache.get(_person_key(address)):
+    if cache.get(_person_key(address)) or cache.get(_person_key(address) + ":passed"):
         return False
     network, now = name(address), timezone.now()
     try:
@@ -165,12 +174,14 @@ def first_time(key, seconds):
 
 def tally(what):
     """One more check page shown (its reason) or "passed", for the owner's daily totals."""
-    _tally[what] = _tally.get(what, 0) + 1
+    with _tally_lock:
+        _tally[what] = _tally.get(what, 0) + 1
 
 
 def _write_tally():
     global _tally
-    counted, _tally = _tally, {}
+    with _tally_lock:
+        counted, _tally = _tally, {}
     for what, n in counted.items():
         row, _ = CheckDay.objects.get_or_create(day=timezone.now().date(), what=what)
         CheckDay.objects.filter(pk=row.pk).update(times=models.F("times") + n)
@@ -194,7 +205,23 @@ def mostly_without(without, kept, seconds):
     return without >= MANY and seconds >= SPREAD and without >= MOSTLY * (without + kept)
 
 
-def never_keeps_cookies(address, has_cookie, path):
+def _pattern(path, urlconf=None):
+    """A page's pattern in urls.py, never its own address: that can be a private link."""
+    try:
+        return "/" + resolve(path, urlconf).route
+    except Resolver404:
+        return "a page that isn't there"
+
+
+def counters(address):
+    """The names in the cache of everything counted about this address, except which pages it opened (an hour)."""
+    now, person = time.time(), _person_key(address)
+    days = [f"scraper_check:day:{timezone.now() - timedelta(days=ago):%j}:{name(address)}" for ago in (0, 1)]
+    return [person, person + ":passed", *(f"{day}:{what}" for day in days for what in ("first", "kept", "without")),
+            *(f"scraper_check:pages:{window}:{address}:{int(now // window) - ago}" for window in (60, 3600) for ago in (0, 1))]
+
+
+def never_keeps_cookies(address, has_cookie, path, urlconf=None):
     """Count this page load; True once the address is one that never keeps the cookie."""
     base = f"scraper_check:day:{timezone.now():%j}:{name(address)}"
     if has_cookie:
@@ -204,4 +231,4 @@ def never_keeps_cookies(address, has_cookie, path):
     without = count(base + ":without", DAY)
     kept = (cache.get(base + ":kept") or 0) if without >= MANY else 0
     return mostly_without(without, kept, time.time() - (first or time.time())) and catch(
-        address, WatchedAddress.Reason.NO_COOKIE, f"{without} visits, last {path}")
+        address, WatchedAddress.Reason.NO_COOKIE, f"{without} visits, last to {_pattern(path, urlconf)}")

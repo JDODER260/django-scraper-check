@@ -21,6 +21,7 @@
   </form>
   <noscript><p>{% trans "Turn on JavaScript to do the check." %}</p></noscript>
   <p class="small">{% trans "Seeing this over and over? Cookies need to be on for this site." %}</p>
+  {% if contact %}<p>{% trans "Can't do this check?" %} <a href="{{ contact.href }}">{% if contact.text %}{{ contact.text }}{% else %}{% trans "Contact us" %}{% endif %}</a></p>{% endif %}
 </main>
 </body>
 </html>

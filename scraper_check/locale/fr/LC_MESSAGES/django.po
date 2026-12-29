@@ -35,6 +35,14 @@ msgstr ""
 "Cette page revient sans cesse ? Les cookies doivent être activés pour ce "
 "site."
 
+#: scraper_check/templates/scraper_check/human.html
+msgid "Can't do this check?"
+msgstr "Vous ne pouvez pas faire cette vérification ?"
+
+#: scraper_check/templates/scraper_check/human.html
+msgid "Contact us"
+msgstr "Contactez-nous"
+
 #: scraper_check/views.py
 msgid ""
 "The check didn't finish. Wait for the green tick, then press the button "

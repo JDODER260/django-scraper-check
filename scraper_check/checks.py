@@ -5,7 +5,7 @@ from django.conf import settings
 from django.core.checks import Error, Info, Tags, Warning, register
 from django.urls import NoReverseMatch, reverse
 
-from . import addresses, learning, lists
+from . import addresses, learning, lists, site
 from .conf import DEFAULTS, conf
 from .providers import PROVIDERS
 
@@ -44,6 +44,15 @@ def _settings_problems():
     if conf.ADDRESS_HEADER and not conf.ADDRESS_HEADER.startswith("HTTP_"):
         yield Error("SCRAPER_CHECK['ADDRESS_HEADER'] is written the way Django has it: "
                     f"'HTTP_{conf.ADDRESS_HEADER.upper().replace('-', '_')}'.", id="scraper_check.E006")
+    if conf.CONTACT and not site.contact():
+        yield Warning("SCRAPER_CHECK['CONTACT'] is an email address, a phone number, or a page: '/contact/' or 'https://...'. "
+                      "It isn't shown now.", id="scraper_check.W008")
+    if "/" in conf.EXEMPT_PATHS:
+        yield Warning("SCRAPER_CHECK['EXEMPT_PATHS'] has '/' in it, which every address begins with, so nobody is ever asked.",
+                      hint="To switch the check off, set ENABLED to False.", id="scraper_check.W006")
+    if conf.ASK_ABROAD and not conf.HOME_COUNTRIES:
+        yield Warning("SCRAPER_CHECK['ASK_ABROAD'] is on without any HOME_COUNTRIES, so nobody is asked for being abroad.",
+                      id="scraper_check.W007")
 
 
 @register()
@@ -69,7 +78,7 @@ def _learning():
             yield Warning("SCRAPER_CHECK['LEARN'] is on with SQLite, which takes one write at a time.",
                           hint="Fine for a small site. For a busy one, move to PostgreSQL or turn LEARN off.",
                           id="scraper_check.W005")
-    elif "LEARN" not in settings.SCRAPER_CHECK:
+    elif "LEARN" not in getattr(settings, "SCRAPER_CHECK", {}):
         yield Info("Your database can carry SCRAPER_CHECK['LEARN'], so turning it on is recommended.",
                    hint="It finds scrapers that no list knows, from your own visits. Set it to True, or to False to not hear this again.",
                    id="scraper_check.I001")
@@ -99,6 +108,9 @@ def going_live(app_configs, **kwargs):
         found.append(Info("Every worker process counts pages and missing cookies for itself, so with three workers the limits are about "
                           "three times as high.", hint="Fine with one worker. With more, point SCRAPER_CHECK['CACHE'] at a cache they "
                           "share: Redis, Memcached, or Django's file or database cache.", id="scraper_check.I002"))
+    if not conf.CONTACT and DEFAULTS["TEMPLATE"] == conf.TEMPLATE:
+        found.append(Info("The check page has no way to reach you, for somebody who can't do the check.",
+                          hint="Set SCRAPER_CHECK['CONTACT'] to an email address, a phone number or a page.", id="scraper_check.I003"))
     if conf.ONLY_WATCH:
         found.append(Warning("SCRAPER_CHECK['ONLY_WATCH'] is on: it counts who would be asked, and asks nobody.",
                              id="scraper_check.W004"))

@@ -11,10 +11,11 @@ from django.core.checks import run_checks
 from django.core.management import CommandError, call_command
 from django.http import HttpResponse
 from django.test import RequestFactory, SimpleTestCase, override_settings
+from django.utils import timezone
 
-from scraper_check import addresses, csp, rules, signals, site, status
+from scraper_check import addresses, checks, csp, hopping, rules, signals, site, status
 from scraper_check.middleware import ScraperCheckMiddleware
-from scraper_check.models import CheckDay
+from scraper_check.models import CheckDay, CookiePlace, Visit, WatchedAddress
 from scraper_check.testing import CHROME, CLOUD, CLOUDFLARE, HOME, MONITOR, SCRAPER
 
 from .test_page import SiteCase, cloudflare
@@ -238,13 +239,14 @@ class StatusTests(SiteCase):
 class MoreChecksTests(SiteCase):
     def problems(self, **changed):
         with self.switch(**changed):
-            return {p.id[14:] for p in run_checks(include_deployment_checks=True) if p.id.startswith("scraper_check")} - {"I002"}
+            return {p.id[14:] for p in run_checks(include_deployment_checks=True) if p.id.startswith("scraper_check")} - {"I002", "I003"}
 
     def test_each(self):
         for expected, changed in (
             ("E001", {"TURNSTILE_SITE_KEY": "x"}), ("E003", {"PROVIDER": "dice"}), ("E004", {"LISTS_ON": ["x"]}),
             ("E005", {"ALLOW_IPS": ["home"]}), ("E008", {"ASK_STRAIGHT_TO": "/items/"}),
-            ("E009", {"EXEMPT_PATHS": ["api/"]}), ("E006", {"ADDRESS_HEADER": "X-Real-IP"}),
+            ("E009", {"EXEMPT_PATHS": ["api/"]}), ("W006", {"EXEMPT_PATHS": ["/"]}), ("W008", {"CONTACT": "somewhere"}),
+            ("W007", {"ASK_ABROAD": True, "HOME_COUNTRIES": []}), ("E006", {"ADDRESS_HEADER": "X-Real-IP"}),
         ):
             self.assertEqual(self.problems(**changed), {expected})
         addresses.save(self.lists, {"search": addresses.spans([HOME])}, built=5)
@@ -262,6 +264,66 @@ class MoreChecksTests(SiteCase):
             self.assertFalse(told(include_deployment_checks=True))
         with override_settings(ROOT_URLCONF="tests.no_urls"):
             self.assertIn("E007", self.problems())
+
+
+    def test_no_settings_at_all(self):
+        with override_settings():
+            del settings.SCRAPER_CHECK
+            run_checks(include_deployment_checks=True)
+            with mock.patch("scraper_check.checks.learning.database", return_value="postgresql"):
+                self.assertEqual([p.id for p in checks._learning()], ["scraper_check.I001"])
+
+
+class ContactTests(SiteCase):
+    """Somebody who can't do the check must be able to say so."""
+
+    def test_on_the_check_page(self):
+        for said, link in (("help@shop.example", '<a href="mailto:help@shop.example">help@shop.example</a>'),
+                           ("(717) 555-0100", '<a href="tel:7175550100">(717) 555-0100</a>'),
+                           ("tel:+1 717 555 0100", '<a href="tel:+17175550100">+1 717 555 0100</a>'),
+                           ("/contact/", '<a href="/contact/">Contact us</a>'),
+                           ("https://shop.example/hi?a=1&b=2", '<a href="https://shop.example/hi?a=1&amp;b=2">Contact us</a>')):
+            with self.switch(CONTACT=said):
+                self.assertContains(self.open("/", SCRAPER), link, status_code=403)
+        for said in ("", "somewhere", "javascript:alert(1)", "//evil.example/", "a@b.example?x"):
+            with self.switch(CONTACT=said):
+                self.assertNotContains(self.open("/", SCRAPER), "do this check?", status_code=403)
+
+    def test_that_page_is_never_asked(self):
+        with self.switch(CONTACT="/contact/?from=check"):
+            self.assertContains(self.open("/contact/", SCRAPER), "the page")
+            self.assertEqual(self.open("/contact/us/", SCRAPER).status_code, 403)
+
+
+class KeptAboutTests(SiteCase):
+    def told(self, *args):
+        said = StringIO()
+        call_command("kept_about", *args, stdout=said)
+        return said.getvalue()
+
+    def test_shown_and_deleted(self):
+        cookie = "a-long-enough-cookie-value"
+        self.assertIn("Nothing is kept", self.told(HOME))
+        self.open("/.env")
+        WatchedAddress.objects.create(network="8.20.30.0/24")
+        WatchedAddress.objects.create(network=SCRAPER)
+        for address in (HOME, "8.1.1.1"):
+            Visit.objects.create(at=timezone.now(), address=address, network="8.20.30.0/24", kind=Visit.Kind.PAGE)
+        Visit.objects.create(at=timezone.now(), address="8.1.1.2", network="8.1.1.0/24", kind=Visit.Kind.PAGE, cookie=hopping.fingerprint(cookie))
+        CookiePlace.objects.create(who=hopping.fingerprint(cookie), network="8.1.1.0/24", at=timezone.now())
+        self.open("/a/", HOME)
+        rules.gave_pass(RequestFactory().get("/", HTTP_X_REAL_IP=HOME))
+        WatchedAddress.objects.create(network=HOME)
+        said = self.told(HOME)
+        for part in ("Watched address: reason hand", "Visit: at", ":passed = 1", "8.20.30.0/24, the 256"):
+            self.assertIn(part, said)
+        self.assertIn("Place the cookie came from", self.told(HOME, "--cookie", cookie))
+        self.assertIn("Deleted", self.told(HOME, "--cookie", cookie, "--delete"))
+        self.assertNotIn("Visit", self.told(HOME, "--cookie", cookie))
+        self.assertEqual({row.network for row in WatchedAddress.objects.all()}, {"8.20.30.0/24", SCRAPER})
+        self.assertEqual([v.address for v in Visit.objects.all()], ["8.1.1.1"])     # somebody else's
+        with self.assertRaises(CommandError):
+            self.told("home")
 
 
 class TranslationTests(SimpleTestCase):

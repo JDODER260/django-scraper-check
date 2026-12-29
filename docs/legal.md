@@ -6,8 +6,9 @@
 
 ## The lists' terms
 
-What is on by default may be used by anybody, companies too: public domain, MIT, or published by the company itself for this
-use. What has conditions is off until you switch it on, and then keeping to them is up to you. [All of them, with their
+What is on by default is in the public domain, under MIT, or published by the company itself so that others can tell its
+addresses apart. That last kind mostly has no licence beside it: it is made for this, but check the company's own terms if it
+matters to you. What has conditions is off until you switch it on, and then keeping to them is up to you. [All of them, with their
 terms](lists.md).
 
 * Don't put the downloaded file in a public repository, and don't sell it. Using a list and handing it on are different
@@ -22,8 +23,9 @@ In many places an internet address counts as personal data. This is all there is
 | What | Where | How long |
 | --- | --- | --- |
 | Counters of pages opened, by address | your cache | up to a day |
-| "Somebody signed in or passed here", by address | your cache | `KEEP_DAYS` |
-| Watched addresses, with the page they asked for | your database | `KEEP_DAYS` after last seen |
+| "Somebody signed in here", by address, not who | your cache | `KEEP_DAYS` |
+| "Somebody passed here", by address, not who | your cache | `PASS_HOURS` |
+| Watched addresses, with the hidden file they asked for or the pattern of their last page in `urls.py` | your database | `KEEP_DAYS` after last seen |
 | With [`LEARN`](learning.md): visits that say something, with the address and the pattern of the page in `urls.py`, never the page's own address or the browser | your database | `LEARN_DAYS` |
 | With `LEARN` and `VISITOR_COOKIE`: a keyed fingerprint of the visitor cookie, with the networks it came from. A cookie that came from too many at once is remembered longer | your database | 1 day; `KEEP_DAYS` |
 | With `LEARN`: "somebody signed in here" or "passed here", by address, not who | your database | 90 days |
@@ -33,6 +35,18 @@ In many places an internet address counts as personal data. This is all there is
 No address is sent to anybody to look it up, and none is sent to the provider by your server. But the box on the check page
 comes from Cloudflare, hCaptcha or Google, so whoever is asked connects to them, and they see that visitor's address and
 browser.
+
+### When somebody asks what you have about them, or wants it gone
+
+```
+python manage.py kept_about 203.0.113.9                 # shows it all
+python manage.py kept_about 203.0.113.9 --delete        # and takes it away
+```
+
+With `--cookie` and the value of their `VISITOR_COOKIE` it finds the fingerprint too. Be sure that the address is theirs: many
+people can share one. Your web server's own log isn't part of this.
+
+### Cookies
 
 The pass sets Django's session cookie. It is there to protect the site, which most cookie laws treat as strictly necessary.
 Google's reCAPTCHA goes further with cookies than the other two, and has been the subject of complaints in the EU. Turnstile or
@@ -48,13 +62,16 @@ Change them to fit:
 > information about your browser; see Cloudflare's privacy policy. We keep addresses that behave like automated programs for
 > 30 days. *(With `LEARN`:)* To recognise them we keep a short record of visits for 7 days, and for 90 days that somebody
 > signed in or passed the check from an address, without saying who. *(With `VISITOR_COOKIE`:)* We also keep, for a day, a scrambled form
-> of the cookie our site gives you and the networks it came from, to notice one program using many connections. We do this to protect the site, which is our legitimate interest. Nobody is refused because of it. If the check
+> of the cookie our site gives you and the networks it came from, to notice one program using many connections. We do this to protect the site, which is our legitimate interest. No address is shut out because of it. If the check
 > doesn't work for you, contact us and we'll help you another way.
 
 Turnstile and the others have terms of their own, which you agree to when you make the keys. If you make an *invisible*
 Turnstile widget, Cloudflare requires you to link its
 [Turnstile privacy addendum](https://www.cloudflare.com/turnstile-privacy-policy/) in your privacy policy. It's a good idea with
 the others too.
+
+*Legitimate interest* doesn't come by itself. Under the GDPR you weigh your reason against your visitors' privacy, and write down
+how you came out. `LEARN` with `VISITOR_COOKIE` follows a cookie from network to network, so think that one through first.
 
 ## Asking by country
 
@@ -63,8 +80,9 @@ shutting out customers from its other countries. Put all the countries you sell 
 
 ## People who can't do the check
 
-A check can stop somebody who is blind or uses an old browser. Turnstile usually needs only a tick, or nothing. Even so, put a
-way to reach you on your own version of the page, and let people in by hand when they ask (*Watched addresses > let in*).
+A check can stop somebody who is blind or uses an old browser. Turnstile usually needs only a tick, or nothing. But
+without JavaScript or cookies nobody gets past it, and in many places a site must work for people with a disability (the ADA in
+the USA, the EAA in the EU). So set [`CONTACT`](settings.md#contact): the page then says how to reach you. And let people in by hand when they ask (*Watched addresses > let in*).
 
 ## No warranty
 

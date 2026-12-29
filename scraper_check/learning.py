@@ -59,6 +59,7 @@ _told = {}                  # what was written down already today, by this proce
 _day = None
 _next_write = 0.0
 _thread = None
+_starting = threading.Lock()
 
 
 def forget():
@@ -310,9 +311,14 @@ def _beside():
 
 def _if_due():
     global _next_write, _thread
-    now = time.monotonic()
-    if now < _next_write or (_thread and _thread.is_alive()) or hasattr(mail, "outbox"):      # that last one: tests are running
+    if time.monotonic() < _next_write or hasattr(mail, "outbox") or not _starting.acquire(blocking=False):      # outbox: tests are running
         return
-    _next_write = now + WRITE
-    _thread = threading.Thread(target=_beside, name="scraper-check-learning", daemon=True)
-    _thread.start()
+    try:
+        now = time.monotonic()
+        if now < _next_write or (_thread and _thread.is_alive()):
+            return
+        _next_write = now + WRITE
+        _thread = threading.Thread(target=_beside, name="scraper-check-learning", daemon=True)
+        _thread.start()
+    finally:
+        _starting.release()

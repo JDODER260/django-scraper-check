@@ -1,6 +1,6 @@
 """An "Are you human?" page for scrapers. Never a block."""
 
-__version__ = "0.3.3"
+__version__ = "0.3.4"
 
 import django  # noqa: E402
 
