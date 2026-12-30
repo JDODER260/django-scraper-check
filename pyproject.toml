@@ -7,7 +7,7 @@ name = "django-scraper-check"
 description = "An \"Are you human?\" page for the visitors who look like scrapers and AI crawlers. Never a block."
 readme = "README.md"
 license = "MIT"
-license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+license-files = ["LICENSE", "DISCLAIMER.md", "THIRD_PARTY_NOTICES.md"]
 authors = [{ name = "JDODER260" }]
 requires-python = ">=3.8"
 dependencies = ["Django>=2.2", "asgiref>=3.6"]
@@ -69,7 +69,7 @@ exclude = ["*.log", "*.bin", "*.sqlite3", ".env*"]
 [tool.hatch.build.targets.sdist]
 only-include = [
     "scraper_check", "tests", "docs", "tools", "manage.py", "mkdocs.yml",
-    "README.md", "CHANGELOG.md", "CONTRIBUTING.md", "LICENSE", "SECURITY.md", "THIRD_PARTY_NOTICES.md",
+    "README.md", "CHANGELOG.md", "CONTRIBUTING.md", "LICENSE", "DISCLAIMER.md", "SECURITY.md", "THIRD_PARTY_NOTICES.md",
 ]
 exclude = ["*.log", "*.bin", "*.sqlite3", ".env*"]
 

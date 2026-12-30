@@ -3,6 +3,8 @@
 You need Django 2.2 or newer and Python 3.8 or newer (PyPy too). The only other dependency is asgiref, which
 Django 3.0 and newer bring along anyway.
 
+It is free and comes with no warranty: you [use it at your own risk](disclaimer.md).
+
 ## 1. Install it
 
 ```

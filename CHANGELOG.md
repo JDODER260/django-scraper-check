@@ -1,5 +1,10 @@
 # What changed
 
+## 0.3.5
+
+* a plain [Use at your own risk](https://jdoder260.github.io/django-scraper-check/disclaimer/) notice, which also comes with the package.
+  The licence is still MIT
+
 ## 0.3.4
 
 After updating, run `migrate`.

@@ -87,7 +87,8 @@ the USA, the EAA in the EU). So set [`CONTACT`](settings.md#contact): the page t
 ## No warranty
 
 The package is under the [MIT licence](https://github.com/JDODER260/django-scraper-check/blob/main/LICENSE): use it for
-anything, at your own risk. It can ask a person for nothing, and it can miss a scraper.
+anything, at your own risk. It can ask a person for nothing, and it can miss a scraper. Keeping to the law on your site is up to
+you, and the authors aren't liable for what comes of using it: [Use at your own risk](disclaimer.md).
 
 What it uses of others is in
 [THIRD_PARTY_NOTICES](https://github.com/JDODER260/django-scraper-check/blob/main/THIRD_PARTY_NOTICES.md).

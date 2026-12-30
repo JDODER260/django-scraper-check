@@ -95,6 +95,12 @@ Whoever runs this knows things nobody else does: which rule stopped a customer, 
 name, list and translation helps, and most need no code:
 [how to help](https://jdoder260.github.io/django-scraper-check/contributing/).
 
+## Use at your own risk
+
+This comes as it is, with no warranty. You are responsible for your own site and for keeping to the laws that apply to it. As far as
+the law allows, the authors aren't liable for anything that comes from using it, including claims somebody makes against you.
+[The whole notice](https://github.com/JDODER260/django-scraper-check/blob/main/DISCLAIMER.md).
+
 ## Licence
 
 [MIT](https://github.com/JDODER260/django-scraper-check/blob/main/LICENSE), with no warranty. What comes from others is in
